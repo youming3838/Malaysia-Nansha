@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "dev": "node server.js",
-    "build": "echo 'Static app, no build step needed'"
+    "build": "mkdir -p dist && cp index.html dist/"
   },
   "dependencies": {
     "express": "^4.19.2"
