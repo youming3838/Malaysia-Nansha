@@ -2,12 +2,12 @@
   "name": "malaysia-china-nansha-cooperation",
   "private": true,
   "version": "1.0.0",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
-    "dev": "node server.js",
-    "build": "echo 'Build complete'"
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "vite build"
   },
-  "dependencies": {
-    "express": "^4.19.2"
+  "devDependencies": {
+    "vite": "^5.0.0"
   }
 }
