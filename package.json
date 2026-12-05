@@ -1,0 +1,13 @@
+{
+  "name": "malaysia-china-nansha-cooperation",
+  "private": true,
+  "version": "1.0.0",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node server.js",
+    "build": "echo 'Static app, no build step needed'"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
