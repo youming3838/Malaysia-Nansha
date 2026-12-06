@@ -41,45 +41,416 @@ svg{width:100%;height:auto}svg text{fill:var(--mu);font-size:11px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script>
-const D={scn:'cur',tab:0,yr:0,seed:1,useSpec:false,usePr:false,useThreeExp:false,usePhase2:true,w:{p:40,c:40,s:20},tgt:50,pe:-1,tmg:35,hz:5,ccy:'CNY',rates:{MYR:1,CNY:1.62,USD:.2464,EUR:.2227},rd:'CNY and EUR: Bank Negara Malaysia, 24 Nov 2026. USD: 30 Oct 2026.',cn:{t:20000,r:40,y:40,sup:[415000,485000]},mkt:{bakery:20e9,ice:210e9,iceNiche:2.1e9,paste:82e9,whole:100e9},
-g:{start:'2026-01',capPct:[20,50,100,150,200,200,200,200,200,200],trPct:[25,50,100,125,150,150,150,150,150,150],threeExpPct:[14,13,12,11.5,11,11,11,11,11,11],ph2Rev:[0,0,100000000,500000000,900000000,900000000,900000000,900000000,900000000,900000000],ph2Cost:[0,0,0,300000000,500000000,500000000,500000000,500000000,500000000,500000000],pidx:[.85,.8,.85,.9,.95,1,1,1,1,1],raw:28,cap:125000,cg:5,fix:55000,dr:10,capex:250000,expCap:null,tgtRev:null,pre:3,buf:3,ox:[{n:'Staff costs',amt:25000,pct:0,inf:4},{n:'Rent and utilities',amt:8000,pct:0,inf:3},{n:'Sales and marketing',amt:4000,pct:0,inf:3},{n:'Professional and admin fees',amt:4000,pct:0,inf:3},{n:'Insurance',amt:1500,pct:0,inf:3},{n:'Repairs and maintenance',amt:3000,pct:0,inf:3},{n:'Logistics and cold-chain overhead',amt:5000,pct:0,inf:3},{n:'Licences and certification',amt:1500,pct:0,inf:2},{n:'Research and development',amt:2000,pct:0,inf:3},{n:'Other operating expenses',amt:1000,pct:0,inf:3}],cfx:[],sp:4,gr:0,pi:0,ci:0,ard:30,invd:20,apd:7,tx:15,cash0:600000,ar0:120000,inv0:60000,ap0:20000,fa0:600000,dep:6000,loan0:300000,ir:6,rep:5000,se:[1,1,1,1,1.1,1.25,1.3,1.15,1,1,1,1]},
+const DEF_COS=[
+  {id:'mfg',n:'Nansha Durian Manufacturing JV',act:'Frozen Durian Processing, Ice Cream & Mooncakes',capShare:65,valMult:8,valMan:0,paidUp:5000000,divPct:30,notes:'Core Nansha food manufacturing plant: puree, 3D fruit pulp ice cream, spherical chocolate ice cream, tub ice cream & snow skin mooncakes.',sh:[
+    {n:'Malaysia Durian Producer Partner',cls:'Ordinary (Class A)',eq:51,div:51,cap:2550000},
+    {n:'Nansha Industrial Investor',cls:'Ordinary (Class B)',eq:34,div:34,cap:1700000},
+    {n:'Management & Strategic Pool',cls:'ESOP / Lead Ops',eq:15,div:15,cap:750000}
+  ]},
+  {id:'cex',n:'Commodity Exchange Centre (Trading Arm)',act:'Fresh Fruit Durian Trading & Cross-Border Commodity Exchange',capShare:35,valMult:6,valMan:0,paidUp:2000000,divPct:40,notes:'Separates fresh-fruit durian commodity trading & spot exchange settlement from manufacturing fixed assets and working capital.',sh:[
+    {n:'Malaysia Origin Sourcing Co.',cls:'Ordinary (Class A)',eq:45,div:45,cap:900000},
+    {n:'Nansha Port Logistics & Exchange Partner',cls:'Ordinary (Class B)',eq:40,div:40,cap:800000},
+    {n:'Trading Desk & Management',cls:'ESOP / Advisory',eq:15,div:15,cap:300000}
+  ]}
+];
+const SUPPLY_HIST=[
+  {y:2014,tot:'1,621,975',yoy:'—',mk:583911,note:''},
+  {y:2015,tot:'1,768,722',yoy:'+9.05%',mk:636740,note:''},
+  {y:2016,tot:'1,664,793',yoy:'-5.88%',mk:599325,note:''},
+  {y:2017,tot:'1,492,601',yoy:'-10.34%',mk:537336,note:''},
+  {y:2018,tot:'1,543,086',yoy:'+3.38%',mk:555511,note:'Indicative pre-maturity'},
+  {y:2019,tot:'1,548,711',yoy:'+0.36%',mk:557536,note:'Indicative pre-maturity'},
+  {y:2020,tot:'1,549,791',yoy:'+0.07%',mk:557925,note:'KPKM 36% share reliable'},
+  {y:2021,tot:'1,686,809',yoy:'+8.84%',mk:607251,note:''},
+  {y:2022,tot:'1,827,992',yoy:'+8.37%',mk:658077,note:'KPKM series: 455,458 MT (~163,965 MT MK)'},
+  {y:2023,tot:'1,889,119',yoy:'+3.34%',mk:680083,note:'DOSM 2014-2023 series'},
+  {y:2024,tot:'568,806.8*',yoy:'Revised*',mk:204770,note:'Revised DOSM thousand-tonne series'}
+];
+const SUPPLY_FCST=[
+  {y:2025,rng:'180,000–200,000',mid:190000,drv:'First wave of 2015–2020 planting boom enters commercial maturity (6–8 yrs old)'},
+  {y:2026,rng:'220,000–250,000',mid:235000,drv:'Boom-era trees reach full bearing age; supply outpaces immediate demand, pressuring prices'},
+  {y:2027,rng:'270,000–310,000',mid:290000,drv:'Mature, high-yielding trees increase substantially'},
+  {y:2028,rng:'320,000–370,000',mid:345000,drv:'Market absorbs high supply; export channels & processing expand'},
+  {y:2029,rng:'370,000–430,000',mid:400000,drv:'Peak impact of 2015–2020 cohort; trees at optimal productivity'},
+  {y:2030,rng:'420,000–490,000',mid:455000,drv:'National durian projected ~443,000 MT; MK share is major component'},
+  {y:2031,rng:'450,000–530,000',mid:490000,drv:'Growth decelerates as initial boom cohort plateaus; mature phase'},
+  {y:2032,rng:'470,000–560,000',mid:515000,drv:'Post-2020 plantings become noticeable at lower growth rate'},
+  {y:2033,rng:'480,000–580,000',mid:530000,drv:'Overall production stabilizes at high level; yield & exports dominate'},
+  {y:2034,rng:'485,000–590,000',mid:537500,drv:'Steady-state industry; replacement or gradual expansion'},
+  {y:2035,rng:'490,000–600,000',mid:545000,drv:'Mature high-volume market; quality & branding differentiate'}
+];
+const D={scn:'cur',tab:0,yr:0,seed:1,lang:'en',co:'all',cfMode:'direct',expSupply:true,useSpec:false,usePr:false,useThreeExp:false,usePhase2:true,w:{p:40,c:40,s:20},tgt:50,pe:-1,tmg:35,hz:5,ccy:'CNY',rates:{MYR:1,CNY:1.62,USD:.2464,EUR:.2227},rd:'CNY and EUR: Bank Negara Malaysia, 24 Nov 2026. USD: 30 Oct 2026.',cn:{t:20000,r:40,y:40,sup:[415000,485000]},mkt:{bakery:20e9,ice:210e9,iceNiche:2.1e9,paste:82e9,whole:100e9},
+cos:DEF_COS,
+g:{start:'2026-01',capPct:[20,50,100,150,200,200,200,200,200,200],trPct:[25,50,100,125,150,150,150,150,150,150],threeExpPct:[14,13,12,11.5,11,11,11,11,11,11],ph2Co:'mfg',ph2Rev:[0,0,100000000,500000000,900000000,900000000,900000000,900000000,900000000,900000000],ph2Cost:[0,0,0,300000000,500000000,500000000,500000000,500000000,500000000,500000000],pidx:[.85,.8,.85,.9,.95,1,1,1,1,1],raw:28,cap:125000,cg:5,fix:55000,dr:10,capex:250000,expCap:null,tgtRev:null,pre:3,buf:3,ox:[{n:'Staff costs',amt:25000,pct:0,inf:4,co:'shared'},{n:'Rent and utilities',amt:8000,pct:0,inf:3,co:'shared'},{n:'Sales and marketing',amt:4000,pct:0,inf:3,co:'shared'},{n:'Professional and admin fees',amt:4000,pct:0,inf:3,co:'shared'},{n:'Insurance',amt:1500,pct:0,inf:3,co:'shared'},{n:'Repairs and maintenance',amt:3000,pct:0,inf:3,co:'mfg'},{n:'Logistics and cold-chain overhead',amt:5000,pct:0,inf:3,co:'shared'},{n:'Licences and certification',amt:1500,pct:0,inf:2,co:'shared'},{n:'Research and development',amt:2000,pct:0,inf:3,co:'mfg'},{n:'Other operating expenses',amt:1000,pct:0,inf:3,co:'shared'}],cfx:[],sp:4,gr:0,pi:0,ci:0,ard:30,invd:20,apd:7,tx:15,cash0:600000,ar0:120000,inv0:60000,ap0:20000,fa0:600000,dep:6000,loan0:300000,ir:6,rep:5000,se:[1,1,1,1,1.1,1.25,1.3,1.15,1,1,1,1]},
 r:{vy:12,vp:12,vf:5,el:.6,ab:8,s0:0,rg:[.85,1,1.12],tm:[[.5,.4,.1],[.2,.6,.2],[.1,.4,.5]],ev:[{n:'Drought or heat stress',pr:15,sv:12},{n:'Heavy rain at flowering',pr:12,sv:12},{n:'Canker disease outbreak',pr:10,sv:20},{n:'Pests and fruit drop',pr:10,sv:8},{n:'China port or protocol disruption',pr:5,sv:35}]},
-p:[{n:'1. Durian Filling (5,000 tons)',price:60,gm:30,kg:1,flesh:1,oth:3,hrs:.03,units:5000000,max:10000000,exp:99,ramp:'mfg'},{n:'2a. 3D Fruit Pulp Ice Cream (100M units)',price:5.362,gm:50,kg:.1,flesh:.03,oth:1.5,hrs:.005,units:100000000,max:200000000,exp:99,ramp:'mfg'},{n:'2b. Spherical Chocolate Ice Cream (3 pcs)',price:2.765,gm:50,kg:.12,flesh:.03,oth:.8,hrs:.006,units:80000000,max:160000000,exp:99,ramp:'mfg'},{n:'2c. Tub Ice Cream (6.5M tubs)',price:129115000/6500000,gm:50,kg:.4,flesh:.1,oth:5,hrs:.015,units:6500000,max:15000000,exp:99,ramp:'mfg'},{n:'3. Snow Skin Mooncakes (2M boxes)',price:62.65,gm:50,kg:.5,flesh:.15,oth:10,hrs:.025,units:2000000,max:4000000,exp:99,ramp:'mfg'},{n:'4. Fresh Fruit Trading (5k/10k/20k tons)',price:100,gm:10,kg:1,flesh:.4,oth:5,hrs:.01,units:20000000,max:40000000,exp:99,ramp:'tr'}],
+p:[{n:'1. Durian Filling (5,000 tons)',price:60,gm:30,kg:1,flesh:1,oth:3,hrs:.03,units:5000000,max:10000000,exp:99,ramp:'mfg',co:'mfg'},{n:'2a. 3D Fruit Pulp Ice Cream (100M units)',price:5.362,gm:50,kg:.1,flesh:.03,oth:1.5,hrs:.005,units:100000000,max:200000000,exp:99,ramp:'mfg',co:'mfg'},{n:'2b. Spherical Chocolate Ice Cream (3 pcs)',price:2.765,gm:50,kg:.12,flesh:.03,oth:.8,hrs:.006,units:80000000,max:160000000,exp:99,ramp:'mfg',co:'mfg'},{n:'2c. Tub Ice Cream (6.5M tubs)',price:129115000/6500000,gm:50,kg:.4,flesh:.1,oth:5,hrs:.015,units:6500000,max:15000000,exp:99,ramp:'mfg',co:'mfg'},{n:'3. Snow Skin Mooncakes (2M boxes)',price:62.65,gm:50,kg:.5,flesh:.15,oth:10,hrs:.025,units:2000000,max:4000000,exp:99,ramp:'mfg',co:'mfg'},{n:'4. Fresh Fruit Trading (5k/10k/20k tons)',price:100,gm:10,kg:1,flesh:.4,oth:5,hrs:.01,units:20000000,max:40000000,exp:99,ramp:'tr',co:'cex'}],
 a:Array.from({length:12},()=>({rev:'',cost:''}))};
 let S,MX=[];try{S=JSON.parse(localStorage.getItem('dw10'))}catch(e){}
 if(!S||!S.g)S=JSON.parse(JSON.stringify(D));S.hz=S.hz||5;S.ccy=S.ccy||'CNY';if(!S.rates){S.rates=D.rates;S.rd=D.rd}
+if(!S.lang)S.lang='en';if(!S.co)S.co='all';if(!S.cfMode)S.cfMode='direct';if(S.expSupply===undefined)S.expSupply=true;
+if(!S.cos||!S.cos.length)S.cos=JSON.parse(JSON.stringify(DEF_COS));
+S.cos.forEach((c,ci)=>{if(!c.sh)c.sh=JSON.parse(JSON.stringify(DEF_COS[ci%2].sh));if(c.paidUp===undefined)c.paidUp=2000000;if(c.divPct===undefined)c.divPct=30;if(c.valMult===undefined)c.valMult=8;if(c.valMan===undefined)c.valMan=0;if(c.capShare===undefined)c.capShare=Math.round(100/S.cos.length);if(!c.notes)c.notes=''});
 if(S.useSpec===undefined)S.useSpec=false;if(S.usePr===undefined)S.usePr=false;
 if(S.useThreeExp===undefined)S.useThreeExp=false;if(S.usePhase2===undefined)S.usePhase2=true;
 if(!S.g.capPct)S.g.capPct=D.g.capPct.slice();if(!S.g.trPct)S.g.trPct=D.g.trPct.slice();
 if(!S.g.threeExpPct)S.g.threeExpPct=D.g.threeExpPct.slice();
+if(!S.g.ph2Co)S.g.ph2Co='mfg';
 if(!S.g.ph2Rev)S.g.ph2Rev=D.g.ph2Rev.slice();if(!S.g.ph2Cost)S.g.ph2Cost=D.g.ph2Cost.slice();
 if(!S.g.cfx)S.g.cfx=[];if(!S.mkt)S.mkt={...D.mkt};
 if(S.g.tgtRev===undefined)S.g.tgtRev=null;if(S.g.expCap===undefined)S.g.expCap=null;
-S.g.ox.forEach(o=>{if(o.pct===undefined)o.pct=0});
+S.g.ox.forEach(o=>{if(o.pct===undefined)o.pct=0;if(!o.co)o.co=/repairs|research/i.test(o.n)?'mfg':'shared'});
+S.g.cfx.forEach(c=>{if(!c.co)c.co='shared'});
 const rmbRate=()=>S.rates.CNY||1.62,prRM=p=>p.price/rmbRate();
-S.p.forEach(p=>{if(p.gm===undefined)p.gm=prRM(p)>0?Math.round((1-(p.flesh*(S.g.raw||28)+p.oth)/prRM(p))*1000)/10:50;if(!p.ramp)p.ramp=/trading/i.test(p.n)?'tr':'mfg'});
+S.p.forEach(p=>{if(p.gm===undefined)p.gm=prRM(p)>0?Math.round((1-(p.flesh*(S.g.raw||28)+p.oth)/prRM(p))*1000)/10:50;if(!p.ramp)p.ramp=/trading|fresh\s*fruit|whole\s*fruit|鲜果|贸易/i.test(p.n)?'tr':'mfg';if(!p.co)p.co=p.ramp==='tr'?'cex':'mfg'});
 const save=()=>{S.g.fix=S.g.ox.reduce((a,o)=>a+o.amt,0);try{localStorage.setItem('dw10',JSON.stringify(S))}catch(e){}};
+if(S.cos.some(c=>c.id==='cex')&&!S.p.some(p=>p.co==='cex')&&!S._cexInit){
+  let routed=0;S.p.forEach(p=>{if(p.ramp==='tr'||/trading|fresh\s*fruit|fresh\s*durian|whole\s*fruit|鲜果|贸易/i.test(p.n)){p.co='cex';p.ramp='tr';routed++}});
+  if(!routed)S.p.push(JSON.parse(JSON.stringify(D.p[5])));
+  S._cexInit=1;save();
+}
+if(S.co!=='all'&&!S.cos.some(c=>c.id===S.co))S.co='all';
+const TX={
+zh:{
+'Malaysia-China Nansha Cooperation':'马中南沙榴莲产业合作',
+'Group Consolidated':'集团合并',
+'Principal Activity / Company':'主营业务 / 公司主体',
+'5-year plan and forecast':'5年规划与预测',
+'10-year forecast':'10年长期预测',
+'Financial Projection':'财务预测报表',
+'Assumptions / Input':'核心假设与输入',
+'Actual vs Plan':'实际执行对比',
+'Group & Equity':'集团架构与股权',
+'Overview':'总览看板',
+'P&L':'损益表 (P&L)',
+'Cash flow':'现金流量表',
+'Balance sheet':'资产负债表',
+'Inputs & Pricing':'产品定价与供应链',
+'Product mix':'产品组合优化',
+'Risk forecast':'蒙特卡洛风险预测',
+'Actual vs plan':'实际与计划偏差',
+'Export plan':'对华出口测算',
+'Applied mix':'应用优化组合',
+'Current plan':'当前基准方案',
+'Total':'合计',
+'View':'视图',
+'Monthly':'按月明细',
+'Yearly':'按年汇总',
+'Direct Waterfall (Working Capital)':'直接法现金流瀑布（含账期）',
+'Indirect (GAAP Operating / Financing)':'间接法现金流量表（GAAP）',
+'Sales':'营业收入',
+'Net profit':'净利润',
+'Net margin':'净利润率',
+'Cash at end':'期末现金',
+'Cash':'现金及等价物',
+'Loan':'银行借款',
+'Share of sales':'销售额占比',
+'Profit and loss':'损益表',
+'Total operating revenue (Sales)':'营业总收入',
+'Total operating cost (COGS)':'营业成本 (COGS)',
+'Operating gross profit':'营业毛利',
+'Comprehensive gross margin (%)':'综合毛利率 (%)',
+'Selling and delivery':'销售及冷链配送费',
+'Three expenses & interest (SG&A + Finance)':'三项费用及财务费用',
+'Operating expenses':'营业费用明细',
+'Total operating expenses':'营业费用合计',
+'Depreciation':'折旧费用',
+'Operating profit (EBIT)':'营业利润 (EBIT)',
+'Loan interest':'贷款利息',
+'Net profit attributable to parent':'归属于母公司净利润',
+'Cash Flow Statement — Direct Waterfall':'现金流量表 — 直接法瀑布图',
+'Additive Items (+)':'现金流入与期初项 (+)',
+'a. Cash — opening balance':'a. 期初现金余额',
+'b. Investment / funding inflows':'b. 股东注资 / 融资流入',
+'c. Collection from sales (AR days)':'c. 销售回款（受应收账期驱动）',
+'d. Asset disposal & other inflows':'d. 资产处置及其他现金流入',
+'Total Cash Available':'可支配现金总额',
+'Subtractive Items (-)':'现金流出项 (-)',
+'a. Expenses & purchases paid (AP / Inv days)':'a. 采购及运营费用付现（受应付/存货账期驱动）',
+'b. Capital expenditure (Capex)':'b. 资本性支出 (Capex)',
+'c. Corporate income tax paid':'c. 实缴企业所得税',
+'d. Loan interest & principal repayment':'d. 贷款还本付息',
+'e. Miscellaneous outflows':'e. 其他杂项现金流出',
+'Net cash inflow / (outflow)':'净现金流入 / (流出)',
+'Balance as of period end':'期末现金余额',
+'Cash flow':'现金流量表',
+'Add back depreciation':'加回折旧',
+'Change in working capital':'营运资金变动',
+'Operating cash flow':'经营性现金流',
+'Capital expenditure':'资本性支出',
+'Loan repayment':'归还贷款本金',
+'Net cash movement':'现金净变动额',
+'Assets':'资产',
+'Receivables':'应收账款',
+'Inventory':'存货',
+'Fixed assets':'固定资产净值',
+'Total assets':'资产总计',
+'Liabilities and equity':'负债与所有者权益',
+'Payables to farmers':'应付果农及供应商账款',
+'Equity':'所有者权益',
+'Total liabilities and equity':'负债及权益总计',
+'Balance sheet balances in every month.':'资产负债表在全部月份均实现完美试算平衡。',
+'Warning: balance sheet does not balance.':'警告：资产负债表出现不平。',
+'Products (100% Full Production Baseline)':'核心产品线与满产基准',
+'Name':'产品名称',
+'Gross Margin %':'毛利率 %',
+'Ramp Type':'爬坡类型',
+'Entity':'所属公司主体',
+'Manufacturing':'制造业加工',
+'Trading':'大宗贸易',
+'Shared (Pro-rata)':'集团分摊（按营收比例）',
+'Remove':'删除',
+'Add product':'添加产品',
+'Business assumptions':'核心财务与营运假设',
+'Manufacturing capacity achieved by year (% of full production units)':'制造业分年产能利用率（占满产比例 %）',
+'Fresh fruit trading capacity achieved by year (% of 20k tons)':'鲜果贸易分年产能利用率（占2万吨比例 %）',
+'Operating expense items':'营业费用明细表',
+'Add expense item':'新增费用项目',
+'Remove expense item':'删除最后一项',
+'Add cash flow item':'新增现金流项目',
+'Remove cash flow item':'删除最后一项',
+'Add investment / funding':'新增股东注资 / 融资',
+'Group Companies & Principal Activities':'集团子公司矩阵与主营业务',
+'Group Portfolio Comparison':'集团各实体财务业绩对比',
+'Company & Equity Structuring':'公司股权架构与投资回报测算',
+'Add Company':'新增子公司',
+'Company Name':'公司名称',
+'Principal Activity':'主营业务范围',
+'Paid-up Capital':'实收资本',
+'Valuation':'公司估值',
+'Dividend Policy (%)':'分红比例 (%)',
+'Shareholder / Investor':'股东 / 投资方名称',
+'Share Class / Role':'股份类别 / 角色',
+'Equity %':'持股比例 %',
+'Dividend %':'分红权 %',
+'Capital Invested':'实缴出资额',
+'Attributable Profit':'归属净利润',
+'Projected Dividends':'预计现金分红',
+'Stake Value':'持股市值',
+'ROI Multiple':'投资回报倍数',
+'Auto-balance to 100%':'一键配平至 100%',
+'Add Shareholder':'添加股东',
+'Causal Factors Driving P&L, Cash Flow & Risk':'驱动损益、现金流与风险预测的因果链路',
+'Malaysia Durian Production Data Analysis (2014–2035)':'马来西亚榴莲产量历史与未来十年猫山王供给分析 (2014–2035)',
+'Export Supply Analysis in Risk Report':'风险报告导出包含马来西亚供给分析表',
+'Product economics':'单品经济效益分析',
+'Best mixes for your priorities':'多目标最优产品组合测算',
+'Year by year':'分年风险敞口对比',
+'Risk assumptions':'风险波动率假设',
+'Shock events':'极端冲击事件库',
+'Add event':'添加冲击事件',
+'Actual vs plan progress (first 12 months)':'实际与计划执行进度（首12个月）',
+'Customer payment days':'应收账款周转天数 (AR)',
+'Farmer payment days':'应付账款周转天数 (AP)',
+'Inventory days (of cost)':'存货周转天数',
+'Opening cash':'期初现金',
+'Year':'年份',
+'Market segment':'目标细分市场',
+'Monthly':'按月',
+'Yearly':'按年',
+'days':'天',
+'Selected':'当前选中',
+'Inspect':'查看明细',
+'All Entities Combined':'集团全部实体合并',
+'Entities Held':'持有实体',
+'Active Group Entities':'旗下公司数量',
+'Consolidated Sales':'集团合并营业收入',
+'Consolidated Net Profit':'集团合并净利润',
+'Total Paid-up Capital':'集团实收资本合计',
+'Implied Group Valuation':'集团隐含估值合计',
+'Consolidated Investor Roll-Up Across All Group Entities':'跨实体投资人股权与回报汇总',
+'Five-Year Comprehensive Financial Forecast':'五年综合财务预测报表（与当前输入联动校核）',
+'Five-Year Revenue & Net Profit Growth Curve':'五年营收与净利润爆发曲线',
+'Run again with new random draws':'重新运行 2,000 次蒙特卡洛模拟',
+'Export to Excel (.xlsx)':'导出 Excel 财务模型 (.xlsx)',
+'Export to PowerPoint / Canva (.pptx)':'导出 PowerPoint 商业路演 (.pptx)'
+},
+ms: {
+'Malaysia-China Nansha Cooperation':'Kerjasama Malaysia–China Nansha',
+'Group Consolidated':'Penyata Disatukan Kumpulan',
+'Principal Activity / Company':'Aktiviti Utama / Syarikat',
+'5-year plan and forecast':'Pelan & unjuran 5 tahun',
+'10-year forecast':'Unjuran 10 tahun',
+'Financial Projection':'Unjuran Kewangan',
+'Assumptions / Input':'Andaian & Input Utama',
+'Actual vs Plan':'Sebenar vs Pelan',
+'Group & Equity':'Kumpulan & Struktur Ekuiti',
+'Overview':'Ringkasan Eksekutif',
+'P&L':'Untung & Rugi (P&L)',
+'Cash flow':'Aliran Tunai',
+'Balance sheet':'Kunci Kira-kira',
+'Inputs & Pricing':'Input & Harga Produk',
+'Product mix':'Campuran Produk',
+'Risk forecast':'Ramalan Risiko',
+'Actual vs plan':'Sebenar vs Pelan',
+'Export plan':'Pelan Eksport China',
+'Applied mix':'Campuran Dioptimumkan',
+'Current plan':'Pelan Semasa',
+'Total':'Jumlah',
+'View':'Paparan',
+'Monthly':'Bulanan',
+'Yearly':'Tahunan',
+'Direct Waterfall (Working Capital)':'Aliran Tunai Langsung (Terjun)',
+'Indirect (GAAP Operating / Financing)':'Aliran Tunai Tidak Langsung (GAAP)',
+'Sales':'Hasil Jualan',
+'Net profit':'Untung Bersih',
+'Net margin':'Margin Bersih',
+'Cash at end':'Tunai Akhir Tempoh',
+'Cash':'Tunai',
+'Loan':'Pinjaman',
+'Share of sales':'Bahagian Jualan',
+'Profit and loss':'Penyata Untung & Rugi',
+'Total operating revenue (Sales)':'Jumlah Hasil Operasi (Jualan)',
+'Total operating cost (COGS)':'Kos Jualan (COGS)',
+'Operating gross profit':'Untung Kasar Operasi',
+'Comprehensive gross margin (%)':'Margin Kasar Menyeluruh (%)',
+'Selling and delivery':'Kos Jualan & Penghantaran',
+'Three expenses & interest (SG&A + Finance)':'Tiga Perbelanjaan & Faedah',
+'Operating expenses':'Perbelanjaan Operasi',
+'Total operating expenses':'Jumlah Perbelanjaan Operasi',
+'Depreciation':'Susut Nilai',
+'Operating profit (EBIT)':'Untung Operasi (EBIT)',
+'Loan interest':'Faedah Pinjaman',
+'Net profit attributable to parent':'Untung Bersih Milik Induk',
+'Cash Flow Statement — Direct Waterfall':'Penyata Aliran Tunai — Format Langsung',
+'Additive Items (+)':'Item Tambahan / Tunai Masuk (+)',
+'a. Cash — opening balance':'a. Baki Tunai Pembukaan',
+'b. Investment / funding inflows':'b. Pelaburan / Pembiayaan Masuk',
+'c. Collection from sales (AR days)':'c. Kutipan Jualan (Hari AR)',
+'d. Asset disposal & other inflows':'d. Pelupusan Aset & Aliran Masuk Lain',
+'Total Cash Available':'Jumlah Tunai Tersedia',
+'Subtractive Items (-)':'Item Tolakan / Tunai Keluar (-)',
+'a. Expenses & purchases paid (AP / Inv days)':'a. Perbelanjaan & Belian Dibayar (Hari AP/Stok)',
+'b. Capital expenditure (Capex)':'b. Perbelanjaan Modal (Capex)',
+'c. Corporate income tax paid':'c. Cukai Pendapatan Dibayar',
+'d. Loan interest & principal repayment':'d. Faedah & Bayaran Balik Pinjaman',
+'e. Miscellaneous outflows':'e. Aliran Keluar Pelbagai',
+'Net cash inflow / (outflow)':'Aliran Tunai Masuk / (Keluar) Bersih',
+'Balance as of period end':'Baki Tunai Akhir Tempoh',
+'Cash flow':'Aliran Tunai',
+'Add back depreciation':'Tambah Balik Susut Nilai',
+'Change in working capital':'Perubahan Modal Kerja',
+'Operating cash flow':'Aliran Tunai Operasi',
+'Capital expenditure':'Perbelanjaan Modal',
+'Loan repayment':'Bayaran Balik Pinjaman',
+'Net cash movement':'Pergerakan Tunai Bersih',
+'Assets':'Aset',
+'Receivables':'Penghutang (AR)',
+'Inventory':'Inventori / Stok',
+'Fixed assets':'Aset Tetap Bersih',
+'Total assets':'Jumlah Aset',
+'Liabilities and equity':'Liabiliti & Ekuiti',
+'Payables to farmers':'Pemiutang Pekebun & Pembekal (AP)',
+'Equity':'Ekuiti Pemegang Saham',
+'Total liabilities and equity':'Jumlah Liabiliti & Ekuiti',
+'Balance sheet balances in every month.':'Kunci kira-kira seimbang bagi setiap bulan.',
+'Warning: balance sheet does not balance.':'Amaran: kunci kira-kira tidak seimbang.',
+'Products (100% Full Production Baseline)':'Produk & Asas Kapasiti Penuh (100%)',
+'Name':'Nama Produk',
+'Gross Margin %':'Margin Kasar %',
+'Ramp Type':'Jenis Kapasiti',
+'Entity':'Syarikat / Entiti',
+'Manufacturing':'Pembuatan',
+'Trading':'Perdagangan',
+'Shared (Pro-rata)':'Kongsi Kumpulan (Pro-rata)',
+'Remove':'Buang',
+'Add product':'Tambah Produk',
+'Business assumptions':'Andaian Perniagaan & Kewangan',
+'Manufacturing capacity achieved by year (% of full production units)':'Kapasiti Pembuatan Tahunan (% pengeluaran penuh)',
+'Fresh fruit trading capacity achieved by year (% of 20k tons)':'Kapasiti Perdagangan Buah Segar (% daripada 20k tan)',
+'Operating expense items':'Item Perbelanjaan Operasi',
+'Add expense item':'Tambah Perbelanjaan',
+'Remove expense item':'Buang Item Terakhir',
+'Add cash flow item':'Tambah Item Aliran Tunai',
+'Remove cash flow item':'Buang Item Terakhir',
+'Add investment / funding':'Tambah Pelaburan / Dana',
+'Group Companies & Principal Activities':'Syarikat Kumpulan & Aktiviti Utama',
+'Group Portfolio Comparison':'Perbandingan Kewangan Mengikut Entiti',
+'Company & Equity Structuring':'Struktur Syarikat, Ekuiti & Pulangan Pelabur',
+'Add Company':'Tambah Syarikat',
+'Company Name':'Nama Syarikat',
+'Principal Activity':'Aktiviti Utama',
+'Paid-up Capital':'Modal Berbayar',
+'Valuation':'Penilaian Syarikat',
+'Dividend Policy (%)':'Dasar Dividen (%)',
+'Shareholder / Investor':'Pemegang Saham / Pelabur',
+'Share Class / Role':'Kelas Saham / Peranan',
+'Equity %':'Pegangan Ekuiti %',
+'Dividend %':'Hak Dividen %',
+'Capital Invested':'Modal Dilabur',
+'Attributable Profit':'Untung Boleh Diagih',
+'Projected Dividends':'Anggaran Dividen',
+'Stake Value':'Nilai Pegangan',
+'ROI Multiple':'Gandaan Pulangan (ROI)',
+'Auto-balance to 100%':'Imbangkan ke 100%',
+'Add Shareholder':'Tambah Pemegang Saham',
+'Causal Factors Driving P&L, Cash Flow & Risk':'Faktor Penyebab Memacu Untung Rugi, Aliran Tunai & Risiko',
+'Malaysia Durian Production Data Analysis (2014–2035)':'Analisis Data Pengeluaran Durian Malaysia & Unjuran Musang King (2014–2035)',
+'Export Supply Analysis in Risk Report':'Sertakan Analisis Bekalan Malaysia dalam Eksport Risiko',
+'Product economics':'Ekonomi Produk',
+'Best mixes for your priorities':'Campuran Produk Terbaik',
+'Year by year':'Mengikut Tahun',
+'Risk assumptions':'Andaian Risiko',
+'Shock events':'Kejutan Bekalan & Pasaran',
+'Add event':'Tambah Kejutan Risiko',
+'Actual vs plan progress (first 12 months)':'Kemajuan Sebenar vs Pelan (12 bulan pertama)',
+'Customer payment days':'Hari Kutipan Pelanggan (AR)',
+'Farmer payment days':'Hari Bayaran Pekebun (AP)',
+'Inventory days (of cost)':'Hari Inventori (kos)',
+'Opening cash':'Tunai Pembukaan',
+'Year':'Tahun',
+'Market segment':'Segmen Pasaran Sasaran',
+'Monthly':'Bulanan',
+'Yearly':'Tahunan',
+'days':'hari',
+'Selected':'Dipilih',
+'Inspect':'Semak',
+'All Entities Combined':'Semua Entiti Digabungkan',
+'Entities Held':'Entiti Dipegang',
+'Active Group Entities':'Entiti Aktif Kumpulan',
+'Consolidated Sales':'Jualan Disatukan',
+'Consolidated Net Profit':'Untung Bersih Disatukan',
+'Total Paid-up Capital':'Jumlah Modal Berbayar',
+'Implied Group Valuation':'Penilaian Tersirat Kumpulan',
+'Consolidated Investor Roll-Up Across All Group Entities':'Ringkasan Pulangan Pelabur Merentas Kumpulan',
+'Five-Year Comprehensive Financial Forecast':'Unjuran Kewangan Komprehensif 5 Tahun',
+'Five-Year Revenue & Net Profit Growth Curve':'Keluk Pertumbuhan Hasil & Untung Bersih 5 Tahun',
+'Run again with new random draws':'Jalankan semula simulasi Monte Carlo',
+'Export to Excel (.xlsx)':'Eksport ke Excel (.xlsx)',
+'Export to PowerPoint / Canva (.pptx)':'Eksport ke PowerPoint / Canva (.pptx)'
+}};
+const tr=k=>(S&&S.lang&&S.lang!=='en'&&TX[S.lang]&&TX[S.lang][k])?TX[S.lang][k]:k;
+const trC=k=>tr(k).replace(/\bRM\b/g,CS());
+const coName=id=>id==='all'?tr('Group Consolidated'):(S.cos.find(c=>c.id===id)?.n||id);
+const coAct=id=>id==='all'?S.cos.map(c=>c.n).join(' + '):(S.cos.find(c=>c.id===id)?.act||'');
 const $=n=>{const r=Math.round(n),s=Math.abs(r).toLocaleString('en-MY');return r<0?'('+s+')':s};
 const FX=()=>S.rates[S.ccy]||1,CS=()=>S.ccy=='MYR'?'RM':S.ccy=='CNY'?'RMB':S.ccy;
 const oxKeys=()=>S.g.ox.map((_,i)=>'x'+i),cfxKeys=()=>(S.g.cfx||[]).map((_,i)=>'cf'+i);
-const getMF=()=>['cx',...oxKeys(),...cfxKeys(),'rev','cogs','gp','sell','txp','fix','dep','ebit','int','tax','ni','wc','cfo','rp','cash','ar','inv','ap','loan','fa','eq','ta','tle'];
+const getMF=()=>['cx',...oxKeys(),...cfxKeys(),'rev','cogs','gp','sell','txp','fix','dep','ebit','int','tax','ni','wc','cfo','rp','cashOpen','cfFin','collSales','cfOtherIn','totCashIn','totAvail','cogsPaid','opexPaid','expPaid','capexOut','taxPaid','debtOut','miscOut','totOut','netCash','cashClose','cash','ar','inv','ap','loan','fa','eq','ta','tle'];
 const ab=v=>Math.abs(v)>=1e9?(v/1e9).toFixed(1)+'B':Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':Math.abs(v)>=1e3?Math.round(v/1e3)+'k':Math.round(v);
 const ML=()=>{const[y,m]=S.g.start.split('-');return Array.from({length:120},(_,i)=>new Date(+y,m-1+i,1).toLocaleString('en',{month:'short'})+' '+String(+y+Math.floor((m-1+i)/12)).slice(2))};
 const YL=()=>Array.from({length:S.hz},(_,i)=>String(+S.g.start.slice(0,4)+i));
 const pe=p=>S.usePr?prRM(p)*(1+(p.adj||0)/100):prRM(p),ucost=p=>S.useSpec?(p.flesh*S.g.raw+p.oth):prRM(p)*(1-(p.gm??50)/100),cmu=p=>pe(p)*(1-S.g.sp/100)-ucost(p);
 function opt(){const P=S.p,idx=P.map((_,i)=>i).sort((a,b)=>cmu(P[b])/P[b].hrs-cmu(P[a])/P[a].hrs);let rem=S.g.cap;const u=P.map(()=>0);idx.forEach(i=>{if(cmu(P[i])<=0)return;const x=Math.min(P[i].max/12,rem/P[i].hrs);u[i]=x;rem-=x*P[i].hrs});return{u,idx}}
-function model(scn){const g=S.g,P=S.p,rr=rmbRate(),o=scn==='opt'?(S.mu&&S.mu.length==P.length?S.mu:opt().u.map(v=>v*12)):P.map(p=>p.units);let ar=g.ar0,inv=g.inv0,ap=g.ap0,cash=g.cash0,loan=g.loan0,fa=g.fa0,eq=cash+ar+inv+fa-ap-loan,M=[];
+function coWeights(){const w={},cs=S.cos;if(!cs.length)return w;cs.forEach(c=>w[c.id]=0);let tot=0;S.p.forEach(p=>{const v=Math.max(0,prRM(p)*p.units),cid=p.co&&w[p.co]!==undefined?p.co:cs[0].id;w[cid]+=v;tot+=v});if(tot>0){Object.keys(w).forEach(k=>w[k]/=tot)}else{const st=cs.reduce((a,c)=>a+(+c.capShare||0),0);cs.forEach(c=>w[c.id]=st>0?(+c.capShare||0)/st:1/cs.length)}return w}
+function model(scn,coId){const cid=coId||S.co||'all',g=S.g,P=S.p,rr=rmbRate(),ws=coWeights(),sh=cid==='all'?1:(ws[cid]||0),o=scn==='opt'?(S.mu&&S.mu.length==P.length?S.mu:opt().u.map(v=>v*12)):P.map(p=>p.units);
+let ar=g.ar0*sh,inv=g.inv0*sh,ap=g.ap0*sh,cash=g.cash0*sh,loan=g.loan0*sh,fa=g.fa0*sh,eq=cash+ar+inv+fa-ap-loan,M=[];const fa0S=g.fa0*sh,cx0S=g.capex*sh,repS=g.rep*sh;
 for(let m=0;m<120;m++){const y=Math.floor(m/12),t=y,capM=((g.capPct&&g.capPct[y]!==undefined?g.capPct[y]:100)/100),capT=((g.trPct&&g.trPct[y]!==undefined?g.trPct[y]:capM*100)/100),gf=Math.pow(1+g.gr/100,t),pf=Math.pow(1+g.pi/100,t),cf=Math.pow(1+g.ci/100,t);let rev=0,cogs=0,hrs=0;
-P.forEach((p,i)=>{const ef=S.usePr?Math.pow(1+(p.adj||0)/100,S.pe):1,cp=p.ramp==='tr'?capT:capM,u=(o[i]/12)*cp*gf*ef;rev+=u*pe(p)*pf;cogs+=u*(S.useSpec?(p.flesh*g.raw*g.pidx[y]*g.se[m%12]+p.oth):ucost(p))*cf;hrs+=S.useSpec?u*p.hrs:0});
-if(S.usePhase2){rev+=((g.ph2Rev&&g.ph2Rev[y])||0)/rr/12;cogs+=((g.ph2Cost&&g.ph2Cost[y])||0)/rr/12}
-const sell=rev*g.sp/100,txp=S.useThreeExp?rev*((g.threeExpPct&&g.threeExpPct[y]!==undefined?g.threeExpPct[y]:11)/100):0,xs=g.ox.map(o=>o.amt*Math.pow(1+(o.inf||0)/100,t)+rev*((o.pct||0)/100)),fix=xs.reduce((a,b)=>a+b,0),gp=rev-cogs,cx=m==0?g.capex:0,dep=Math.min((g.fa0+g.capex)*g.dr/1200,fa+cx),ebit=gp-sell-txp-fix-dep,int=loan*g.ir/1200,pbt=ebit-int,tax=Math.max(0,pbt)*g.tx/100,ni=pbt-tax;
-const ar1=rev*g.ard/30,inv1=cogs*g.invd/30,ap1=cogs*g.apd/30,rp=Math.min(g.rep,Math.max(0,loan)),wc=-(ar1-ar)-(inv1-inv)+(ap1-ap),cfo=ni+dep+wc;
-const cfx=g.cfx||[],cfv=cfx.map(c=>c.freq==='once'?(m===0?c.amt:0):c.freq==='yr'?(m%12===0?c.amt:0):c.amt);let cfeq=0,cffa=0,cfln=0,cfNet=0;cfx.forEach((c,i)=>{const v=cfv[i];cfNet+=v;if(c.cat==='fa')cffa-=v;else if(c.cat==='loan')cfln+=v;else cfeq+=v});
+P.forEach((p,i)=>{const pco=p.co||S.cos[0]?.id||'mfg';if(cid!=='all'&&pco!==cid)return;const ef=S.usePr?Math.pow(1+(p.adj||0)/100,S.pe):1,cp=p.ramp==='tr'?capT:capM,u=(o[i]/12)*cp*gf*ef;rev+=u*pe(p)*pf;cogs+=u*(S.useSpec?(p.flesh*g.raw*g.pidx[y]*g.se[m%12]+p.oth):ucost(p))*cf;hrs+=S.useSpec?u*p.hrs:0});
+if(S.usePhase2&&(cid==='all'||(g.ph2Co||'mfg')===cid)){rev+=((g.ph2Rev&&g.ph2Rev[y])||0)/rr/12;cogs+=((g.ph2Cost&&g.ph2Cost[y])||0)/rr/12}
+const sell=rev*g.sp/100,txp=S.useThreeExp?rev*((g.threeExpPct&&g.threeExpPct[y]!==undefined?g.threeExpPct[y]:11)/100):0;
+const xs=g.ox.map(o=>{const oco=o.co||'shared',ofac=cid==='all'?1:(oco===cid?1:(oco==='shared'?sh:0));return (o.amt*ofac)*Math.pow(1+(o.inf||0)/100,t)+rev*((o.pct||0)/100)});
+const fix=xs.reduce((a,b)=>a+b,0),gp=rev-cogs,cx=m==0?cx0S:0,dep=Math.min((fa0S+cx0S)*g.dr/1200,fa+cx),ebit=gp-sell-txp-fix-dep,int=loan*g.ir/1200,pbt=ebit-int,tax=Math.max(0,pbt)*g.tx/100,ni=pbt-tax;
+const ar1=rev*g.ard/30,inv1=cogs*g.invd/30,ap1=cogs*g.apd/30,rp=Math.min(repS,Math.max(0,loan)),wc=-(ar1-ar)-(inv1-inv)+(ap1-ap),cfo=ni+dep+wc;
+const cfx=g.cfx||[],cfv=cfx.map(c=>{const cco=c.co||'shared',cfac=cid==='all'?1:(cco===cid?1:(cco==='shared'?sh:0));return (c.freq==='once'?(m===0?c.amt:0):c.freq==='yr'?(m%12===0?c.amt:0):c.amt)*cfac});
+let cfeq=0,cffa=0,cfln=0,cfNet=0;cfx.forEach((c,i)=>{const v=cfv[i];cfNet+=v;if(c.cat==='fa')cffa-=v;else if(c.cat==='loan')cfln+=v;else cfeq+=v});
+const cashOpen=cash,collSales=rev-(ar1-ar),cogsPaid=cogs+(inv1-inv)-(ap1-ap),opexPaid=sell+txp+fix,expPaid=cogsPaid+opexPaid;
+const cfFin=Math.max(0,cfeq)+Math.max(0,cfln),cfOtherIn=Math.max(0,-cffa),capexOut=cx+Math.max(0,cffa),taxPaid=tax,debtOut=int+rp,miscOut=Math.max(0,-cfeq)+Math.max(0,-cfln);
+const totCashIn=cfFin+collSales+cfOtherIn,totAvail=cashOpen+totCashIn,totOut=expPaid+capexOut+taxPaid+debtOut+miscOut,netCash=totCashIn-totOut,cashClose=cashOpen+netCash;
 cash+=cfo-rp-cx+cfNet;loan=loan-rp+cfln;fa=fa+cx-dep+cffa;ar=ar1;inv=inv1;ap=ap1;eq+=ni+cfeq;
-M.push({...Object.fromEntries(xs.map((v,i)=>['x'+i,v])),...Object.fromEntries(cfv.map((v,i)=>['cf'+i,v])),cx:-cx,rev,cogs,gp,sell,txp,fix,dep,ebit,int,tax,ni,wc,cfo,rp:-rp,cash,ar,inv,ap,loan,fa,eq,hrs,cu:S.useSpec?hrs/(g.cap*Math.pow(1+g.cg/100,t)):0,ta:cash+ar+inv+fa,tle:ap+loan+eq})}return M}
-const getFL=()=>['cx',...oxKeys(),...cfxKeys(),'rev','cogs','gp','sell','txp','fix','dep','ebit','int','tax','ni','wc','cfo','rp'],BL=['cash','ar','inv','fa','ap','loan','eq','ta','tle'];
-function ann(M){const FL=getFL();return Array.from({length:M.length/12},(_,y)=>{const s=M.slice(y*12,y*12+12),o={};FL.forEach(k=>o[k]=s.reduce((a,b)=>a+(b[k]||0),0));BL.forEach(k=>o[k]=s[11][k]);o.cu=Math.max(...s.map(m=>m.cu));return o})}
-const sc=()=>{const f=FX(),MF=getFL().concat(BL);return model(S.scn).slice(0,S.hz*12).map(m=>{const o={...m};MF.forEach(k=>o[k]=(o[k]||0)*f);return o})};
+M.push({...Object.fromEntries(xs.map((v,i)=>['x'+i,v])),...Object.fromEntries(cfv.map((v,i)=>['cf'+i,v])),cx:-cx,rev,cogs,gp,sell,txp,fix,dep,ebit,int,tax,ni,wc,cfo,rp:-rp,cashOpen,cfFin,collSales,cfOtherIn,totCashIn,totAvail,cogsPaid,opexPaid,expPaid,capexOut,taxPaid,debtOut,miscOut,totOut,netCash,cashClose,cash,ar,inv,ap,loan,fa,eq,hrs,cu:S.useSpec?hrs/(g.cap*sh*Math.pow(1+g.cg/100,t)+1e-9):0,ta:cash+ar+inv+fa,tle:ap+loan+eq})}return M}
+const getFL=()=>['cx',...oxKeys(),...cfxKeys(),'rev','cogs','gp','sell','txp','fix','dep','ebit','int','tax','ni','wc','cfo','rp','cfFin','collSales','cfOtherIn','totCashIn','cogsPaid','opexPaid','expPaid','capexOut','taxPaid','debtOut','miscOut','totOut','netCash'],BL=['cash','ar','inv','fa','ap','loan','eq','ta','tle'];
+function ann(M){const FL=getFL();return Array.from({length:M.length/12},(_,y)=>{const s=M.slice(y*12,y*12+12),o={};FL.forEach(k=>o[k]=s.reduce((a,b)=>a+(b[k]||0),0));BL.forEach(k=>o[k]=s[11][k]);o.cashOpen=s[0].cashOpen;o.cashClose=s[11].cashClose;o.totAvail=o.cashOpen+o.totCashIn;o.cu=Math.max(...s.map(m=>m.cu));return o})}
+const sc=coId=>{const f=FX(),MF=getFL().concat(BL,['cashOpen','cashClose','totAvail']);return model(S.scn,coId).slice(0,S.hz*12).map(m=>{const o={...m};MF.forEach(k=>o[k]=(o[k]||0)*f);return o})};
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function sim(N=2000){const r=S.r,g=S.g,A=ann(sc()),rnd=mulberry(S.seed*7919),nrm=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.2832*rnd());
 const R=A.map(()=>[]),P=A.map(()=>[]),C=[],F=[];
@@ -93,74 +464,138 @@ for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line x1="${L}" x2="${W-10}" y1
 lab.forEach((l,i)=>s+=`<text x="${x(i)}" y="${h-6}" text-anchor="middle">${l}</text>`);
 ser.forEach(e=>{if(e.band){const pt=e.band[0].map((v,i)=>x(i)+','+y(v)).concat(e.band[1].map((v,i)=>x(i)+','+y(v)).reverse());s+=`<polygon points="${pt.join(' ')}" fill="${e.c}" opacity=".22"/>`}else s+=`<polyline fill="none" stroke="${e.c}" stroke-width="2.5" ${e.dash?'stroke-dasharray="6 4"':''} stroke-linejoin="round" points="${e.d.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`});
 return s+'</svg><div class="lg">'+ser.map(e=>`<span><i style="background:${e.c}"></i>${e.n}</span>`).join('')+'</div>'}
-function tbl(cols,lab,rows,tot=true){let s='<div class="sc"><table><tr><th></th>'+lab.map(l=>`<th>${l}</th>`).join('')+(tot?'<th>Total</th>':'')+'</tr>';
-rows.forEach(r=>{if(r.h){s+=`<tr class="h"><td colspan="${lab.length+2}">${r.h}</td></tr>`;return}const v=cols.map(m=>r.f?r.f(m):m[r.k]*(r.sg||1)),t=r.ft?r.ft(cols):r.t==='l'?v[v.length-1]:v.reduce((a,b)=>a+b,0),c=n=>`<td class="${!r.pct&&r.c&&n<-.5?'neg':''}">${r.pct?n.toFixed(2)+'%':$(n)}</td>`;
+function tbl(cols,lab,rows,tot=true){let s='<div class="sc"><table><tr><th></th>'+lab.map(l=>`<th>${l}</th>`).join('')+(tot?`<th>${tr('Total')}</th>`:'')+'</tr>';
+rows.forEach(r=>{if(r.h){s+=`<tr class="h"><td colspan="${lab.length+2}">${r.h}</td></tr>`;return}const v=cols.map(m=>r.f?r.f(m):m[r.k]*(r.sg||1)),t=r.ft?r.ft(cols):r.t==='l'?v[v.length-1]:r.t==='f'?v[0]:v.reduce((a,b)=>a+b,0),c=n=>`<td class="${!r.pct&&r.c&&n<-.5?'neg':''}">${r.pct?n.toFixed(2)+'%':$(n)}</td>`;
 s+=`<tr class="${r.b?'b':''}"><td>${r.l}</td>${v.map(c).join('')}${tot?c(t):''}</tr>`});return s+'</table></div>'}
-function stat(rows,tot){const M=sc(),y=S.yr>S.hz?0:S.yr,ys=YL();let c,l;if(!y){c=ann(M);l=ys}else{c=M.slice((y-1)*12,y*12);l=ML().slice((y-1)*12,y*12)}
-return `<p><label>View <select onchange="S.yr=+this.value;save();render()"><option value="0">Yearly, 10 years</option>${ys.map((a,i)=>`<option value="${i+1}" ${S.yr==i+1?'selected':''}>Monthly, ${a}</option>`).join('')}</select></label></p>`+tbl(c,l,rows,tot)}
+function stat(rows,tot,extra=''){const M=sc(),y=S.yr>S.hz?0:S.yr,ys=YL();let c,l;if(!y){c=ann(M);l=ys}else{c=M.slice((y-1)*12,y*12);l=ML().slice((y-1)*12,y*12)}
+return `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0"><label style="display:inline-flex;align-items:center;gap:6px">${tr('View')} <select onchange="S.yr=+this.value;save();render()"><option value="0">${tr('Yearly')} (${S.hz}Y)</option>${ys.map((a,i)=>`<option value="${i+1}" ${S.yr==i+1?'selected':''}>${tr('Monthly')} — ${a}</option>`).join('')}</select></label>${extra}</div>`+tbl(c,l,rows,tot)}
 function overview(){const M=sc(),A=ann(M),Y=YL(),s=sim(),sum=k=>A.reduce((a,b)=>a+b[k],0),ni=sum('ni'),rev=sum('rev'),ml=ML(),cs=CS();
-const mc=M.reduce((a,b,i)=>b.cash<M[a].cash?i:a,0),cu=A.findIndex(a=>a.cu>1);let al='';
+const mc=M.reduce((a,b,i)=>b.cash<M[a].cash?i:a,0),cu=A.findIndex(a=>a.cu>1),entProds=S.p.filter(p=>S.co==='all'||(p.co||S.cos[0]?.id||'mfg')===S.co).length;let al='';
+if(S.co!=='all'&&!entProds)al+=`<div class="al bad"><b>${coName(S.co)}</b> currently has 0 products assigned. Go to <b>Inputs &amp; Pricing</b> to assign a product or <button onclick="S.tab=4;save();render()">Add product to ${coName(S.co)}</button>.</div>`;
 al+=M[mc].cash<0?`<div class="al bad">Cash goes negative in ${ml[mc]} (${cs} ${$(M[mc].cash)}). Arrange funding or reduce stock.</div>`:`<div class="al ok">Cash stays positive for all ${S.hz} years. Lowest point is ${cs} ${$(M[mc].cash)} in ${ml[mc]}.</div>`;
 if(S.useSpec)al+=cu>=0?`<div class="al bad">Production needs more hours than capacity from ${Y[cu]} (${Math.round(A[cu].cu*100)}% used). Plan expansion or cap volumes.</div>`:`<div class="al ok">Capacity is enough for all ${S.hz} years (peak ${Math.round(Math.max(...A.map(a=>a.cu))*100)}%).</div>`;
 al+=`<div class="al">Risk view: median ${S.hz}-year profit is ${cs} ${$(s.cum.md)} against ${cs} ${$(ni)} in the plan, and the chance of a cumulative loss is ${(s.cum.neg*100||s.cum.pl*100).toFixed(1)}%. See Risk forecast.</div>`;
-return `<div class="kp"><div><b>${$(rev)}</b><span>Sales, ${S.hz} years (${cs})</span></div><div><b class="${ni<0?'neg':''}">${$(ni)}</b><span>Net profit, plan (${cs})</span></div><div><b>${rev?(ni/rev*100).toFixed(1):0}%</b><span>Net margin</span></div><div><b>${$(M[M.length-1].cash)}</b><span>Cash at end (${cs})</span></div></div>${al}
-<div class="g2"><div><h2>Sales and net profit by year</h2><div class="box">${chart([{n:'Sales',d:A.map(m=>m.rev),c:'var(--ac)'},{n:'Net profit',d:A.map(m=>m.ni),c:'var(--go)'}],Y)}</div></div><div><h2>Year-end cash and loan</h2><div class="box">${chart([{n:'Cash',d:A.map(m=>m.cash),c:'var(--ac)'},{n:'Loan',d:A.map(m=>m.loan),c:'var(--rd)'}],Y)}</div></div></div>
-<h2>Product mix by share of sales</h2>${pie(shr(S.scn=='opt'&&S.mu&&S.mu.length==S.p.length?S.mu:S.p.map(p=>p.units)),'Share of sales')}<h2>Actual vs plan progress (first 12 months)</h2>${prog(M)}`}
+return `<div class="kp"><div><b>${$(rev)}</b><span>${tr('Sales')}, ${S.hz}Y (${cs})</span></div><div><b class="${ni<0?'neg':''}">${$(ni)}</b><span>${tr('Net profit')} (${cs})</span></div><div><b>${rev?(ni/rev*100).toFixed(1):0}%</b><span>${tr('Net margin')}</span></div><div><b>${$(M[M.length-1].cash)}</b><span>${tr('Cash at end')} (${cs})</span></div></div>${al}
+<div class="g2"><div><h2>${tr('Sales')} &amp; ${tr('Net profit')} (${cs})</h2><div class="box">${chart([{n:tr('Sales'),d:A.map(m=>m.rev),c:'var(--ac)'},{n:tr('Net profit'),d:A.map(m=>m.ni),c:'var(--go)'}],Y)}</div></div><div><h2>${tr('Cash')} &amp; ${tr('Loan')} (${cs})</h2><div class="box">${chart([{n:tr('Cash'),d:A.map(m=>m.cash),c:'var(--ac)'},{n:tr('Loan'),d:A.map(m=>m.loan),c:'var(--rd)'}],Y)}</div></div></div>
+<h2>${tr('Product mix')} — ${tr('Share of sales')}</h2>${pie(shr((S.scn=='opt'&&S.mu&&S.mu.length==S.p.length?S.mu:S.p.map(p=>p.units)).map((u,i)=>S.co==='all'||(S.p[i].co||S.cos[0]?.id||'mfg')===S.co?u:0)),tr('Share of sales'))}<h2>${tr('Actual vs plan progress (first 12 months)')}</h2>${prog(M)}`}
 function prog(M){const B=model(S.scn),cs=CS();let pr=0,ar=0,n=0;S.a.forEach((a,i)=>{if(a.rev!==''){pr+=B[i].rev;ar+=+a.rev;n++}});if(!n)return '<div class="box">Enter monthly actuals in the Actual vs plan tab to track progress here.</div>';const pc=pr?ar/pr*100:0;
 return `<div class="box"><p style="margin:0 0 8px">${n} month(s) entered. Actual sales ${cs} ${$(ar*FX())} vs plan ${cs} ${$(pr*FX())} (<b class="${pc<100?'neg':'pos'}">${pc.toFixed(0)}%</b>).</p><div class="pb"><div style="width:${Math.min(100,pc)}%"></div></div></div>`}
 function risk(){const s=sim(),r=S.r,Y=YL(),A=s.A,pl=A.reduce((a,b)=>a+b.ni,0),cm=s.cum,cs=CS();
-let h=`<p class="s">A Monte Carlo model runs 2,000 possible ${S.hz}-year futures. Each year can suffer crop shocks (weather, disease, pests, export disruption), random yield swings, farmer price spikes when supply is short, and RMB exchange moves.</p>
+let h=`<p class="s">A Monte Carlo model runs 2,000 possible ${S.hz}-year futures (${coName(S.co)}). Each year can suffer crop shocks (weather, disease, pests, export disruption), random yield swings, farmer price spikes when supply is short, and exchange moves.</p>
 <div class="kp"><div><b>${$(cm.md)}</b><span>Median ${S.hz}-year profit (${cs})</span></div><div><b>${$(cm.lo)} to ${$(cm.hi)}</b><span>80% confidence range (${cs})</span></div><div><b>${pl?Math.round((1-cm.md/pl)*100):0}%</b><span>Haircut vs plan (${$(pl)})</span></div><div><b class="${cm.pl>.05?'neg':''}">${(cm.pl*100).toFixed(1)}%</b><span>Chance of cumulative loss</span></div></div>
-<div class="g2"><div><h2>Sales range by year</h2><div class="box">${chart([{n:'P10 to P90',band:[s.rv.map(v=>v.lo),s.rv.map(v=>v.hi)],c:'var(--ac)'},{n:'Median',d:s.rv.map(v=>v.md),c:'var(--ac)'},{n:'Plan',d:A.map(a=>a.rev),c:'var(--go)',dash:1}],Y)}</div></div>
-<div><h2>Net profit range by year</h2><div class="box">${chart([{n:'P10 to P90',band:[s.pf.map(v=>v.lo),s.pf.map(v=>v.hi)],c:'var(--ac)'},{n:'Median',d:s.pf.map(v=>v.md),c:'var(--ac)'},{n:'Plan',d:A.map(a=>a.ni),c:'var(--go)',dash:1}],Y)}</div></div></div>
-<h2>Year by year (${cs})</h2><div class="sc"><table><tr><th>Year</th><th>Plan sales</th><th>Sales P10</th><th>Sales median</th><th>Sales P90</th><th>Plan profit</th><th>Profit P10</th><th>Profit median</th><th>Profit P90</th><th>Chance of loss</th></tr>`;
+<div class="g2"><div><h2>${tr('Sales')} (${cs})</h2><div class="box">${chart([{n:'P10–P90',band:[s.rv.map(v=>v.lo),s.rv.map(v=>v.hi)],c:'var(--ac)'},{n:'Median',d:s.rv.map(v=>v.md),c:'var(--ac)'},{n:'Plan',d:A.map(a=>a.rev),c:'var(--go)',dash:1}],Y)}</div></div>
+<div><h2>${tr('Net profit')} (${cs})</h2><div class="box">${chart([{n:'P10–P90',band:[s.pf.map(v=>v.lo),s.pf.map(v=>v.hi)],c:'var(--ac)'},{n:'Median',d:s.pf.map(v=>v.md),c:'var(--ac)'},{n:'Plan',d:A.map(a=>a.ni),c:'var(--go)',dash:1}],Y)}</div></div></div>
+<h2>${tr('Year by year')} (${cs})</h2><div class="sc"><table><tr><th>${tr('Year')}</th><th>Plan sales</th><th>Sales P10</th><th>Sales median</th><th>Sales P90</th><th>Plan profit</th><th>Profit P10</th><th>Profit median</th><th>Profit P90</th><th>Chance of loss</th></tr>`;
 Y.forEach((y,i)=>h+=`<tr><td>${y}</td><td>${$(A[i].rev)}</td><td>${$(s.rv[i].lo)}</td><td>${$(s.rv[i].md)}</td><td>${$(s.rv[i].hi)}</td><td>${$(A[i].ni)}</td><td class="${s.pf[i].lo<0?'neg':''}">${$(s.pf[i].lo)}</td><td>${$(s.pf[i].md)}</td><td>${$(s.pf[i].hi)}</td><td>${(s.pf[i].pl*100).toFixed(0)}%</td></tr>`);
-h+=`</table></div><p class="s">P10 means 1 year in 10 does worse; P90 means 1 in 10 does better. Worst case (P5) over ${S.hz} years: ${cs} ${$(cm.p5)}. Average of the worst 5% of outcomes (TVaR): ${cs} ${$(cm.tv)}.</p><p><button onclick="S.seed++;save();render()">Run again with new random draws</button></p>
-<h2>Probability models used</h2><div class="box"><ul style="margin:0;padding-left:18px"><li>Lognormal yield model: normal year-to-year crop swings</li><li>Compound Poisson frequency and severity: weather, canker, pests and port shocks (a year can have more than one)</li><li>Alternate bearing cycle: on and off years with a random phase</li><li>Markov regime switching: the market moves between Glut, Normal and Tight prices using the transition table</li><li>Supply and price feedback: a short crop raises farmer prices</li><li>Lognormal price and exchange-rate noise on sales</li><li>Monte Carlo with 2,000 paths: P10, P50, P90, VaR (P5) and TVaR (average of the worst 5%)</li></ul></div><h2>Risk assumptions</h2><div class="fg">${[['vy','Normal yield swing (% a year)'],['vp','Farmer price swing (%)'],['vf','RMB exchange swing (%)'],['el','Price rise when supply is short (0.6 = +6% per 10% shortage)']].map(f=>`<label>${f[1]}<input type="number" step="any" value="${r[f[0]]}" onchange="rk('${f[0]}',this.value)"></label>`).join('')}</div>
-<h2>Market regime and crop cycle</h2><div class="fg"><label>Alternate bearing swing (% in on and off years)<input type="number" value="${r.ab}" onchange="rk('ab',this.value)"></label><label>Starting market regime<select onchange="rk('s0',this.value)">${['Glut','Normal','Tight'].map((n,i)=>`<option value="${i}" ${r.s0==i?'selected':''}>${n}</option>`).join('')}</select></label>${r.rg.map((v,i)=>`<label>Sales price multiplier, ${['Glut','Normal','Tight'][i]}<input type="number" step="0.01" value="${v}" onchange="S.r.rg[${i}]=+this.value;save();render()"></label>`).join('')}</div><p class="s">Chance of moving to each regime next year (each row should add to 1).</p><div class="sc"><table><tr><th>From</th><th>Glut</th><th>Normal</th><th>Tight</th></tr>${r.tm.map((row,i)=>`<tr><td>${['Glut','Normal','Tight'][i]}</td>${row.map((v,j)=>`<td><input type="number" step="0.05" value="${v}" onchange="S.r.tm[${i}][${j}]=+this.value;save();render()"></td>`).join('')}</tr>`).join('')}</table></div><h2>Shock events</h2><div class="sc"><table><tr><th>Event</th><th>Chance each year (%)</th><th>Average supply lost (%)</th><th></th></tr>`;
-r.ev.forEach((e,i)=>h+=`<tr><td><input class="nm" value="${e.n}" onchange="ev(${i},'n',this.value)"></td><td><input type="number" value="${e.pr}" onchange="ev(${i},'pr',this.value)"></td><td><input type="number" value="${e.sv}" onchange="ev(${i},'sv',this.value)"></td><td><button onclick="S.r.ev.splice(${i},1);save();render()">Remove</button></td></tr>`);
-return h+`</table></div><p><button onclick="S.r.ev.push({n:'New risk',pr:5,sv:15});save();render()">Add event</button></p>`}
+h+=`</table></div><p class="s">P10 means 1 year in 10 does worse; P90 means 1 in 10 does better. Worst case (P5) over ${S.hz} years: ${cs} ${$(cm.p5)}. Average of the worst 5% of outcomes (TVaR): ${cs} ${$(cm.tv)}.</p><p><button onclick="S.seed++;save();render()">${tr('Run again with new random draws')}</button></p>
+<h2>Probability models used</h2><div class="box"><ul style="margin:0;padding-left:18px"><li>Lognormal yield model: normal year-to-year crop swings</li><li>Compound Poisson frequency and severity: weather, canker, pests and port shocks (a year can have more than one)</li><li>Alternate bearing cycle: on and off years with a random phase</li><li>Markov regime switching: the market moves between Glut, Normal and Tight prices using the transition table</li><li>Supply and price feedback: a short crop raises farmer prices</li><li>Lognormal price and exchange-rate noise on sales</li><li>Monte Carlo with 2,000 paths: P10, P50, P90, VaR (P5) and TVaR (average of the worst 5%)</li></ul></div><h2>${tr('Risk assumptions')}</h2><div class="fg">${[['vy','Normal yield swing (% a year)'],['vp','Farmer price swing (%)'],['vf','RMB exchange swing (%)'],['el','Price rise when supply is short (0.6 = +6% per 10% shortage)']].map(f=>`<label>${f[1]}<input type="number" step="any" value="${r[f[0]]}" onchange="rk('${f[0]}',this.value)"></label>`).join('')}</div>
+<h2>Market regime and crop cycle</h2><div class="fg"><label>Alternate bearing swing (% in on and off years)<input type="number" value="${r.ab}" onchange="rk('ab',this.value)"></label><label>Starting market regime<select onchange="rk('s0',this.value)">${['Glut','Normal','Tight'].map((n,i)=>`<option value="${i}" ${r.s0==i?'selected':''}>${n}</option>`).join('')}</select></label>${r.rg.map((v,i)=>`<label>Sales price multiplier, ${['Glut','Normal','Tight'][i]}<input type="number" step="0.01" value="${v}" onchange="S.r.rg[${i}]=+this.value;save();render()"></label>`).join('')}</div><p class="s">Chance of moving to each regime next year (each row should add to 1).</p><div class="sc"><table><tr><th>From</th><th>Glut</th><th>Normal</th><th>Tight</th></tr>${r.tm.map((row,i)=>`<tr><td>${['Glut','Normal','Tight'][i]}</td>${row.map((v,j)=>`<td><input type="number" step="0.05" value="${v}" onchange="S.r.tm[${i}][${j}]=+this.value;save();render()"></td>`).join('')}</tr>`).join('')}</table></div><h2>${tr('Shock events')}</h2><div class="sc"><table><tr><th>Event</th><th>Chance each year (%)</th><th>Average supply lost (%)</th><th></th></tr>`;
+r.ev.forEach((e,i)=>h+=`<tr><td><input class="nm" value="${e.n}" onchange="ev(${i},'n',this.value)"></td><td><input type="number" value="${e.pr}" onchange="ev(${i},'pr',this.value)"></td><td><input type="number" value="${e.sv}" onchange="ev(${i},'sv',this.value)"></td><td><button onclick="S.r.ev.splice(${i},1);save();render()">${tr('Remove')}</button></td></tr>`);
+return h+`</table></div><p><button onclick="S.r.ev.push({n:'New risk',pr:5,sv:15});save();render()">${tr('Add event')}</button></p>`}
 function mixes(){const P=S.p,g=S.g,n=P.length,w=S.w,rnd=mulberry(S.seed*31+5);if(!n)return[];const ref=Math.max(1,(()=>{const u=opt().u;return P.reduce((a,p,i)=>a+cmu(p)*u[i],0)-g.fix})()),tg=Math.max(.01,S.tgt/100),ws=(w.p+w.c+w.s)||1;
 const ev=u=>{const rev=P.reduce((a,p,i)=>a+u[i]*pe(p),0)||1,sh=P.map((p,i)=>u[i]*pe(p)/rev),prof=P.reduce((a,p,i)=>a+cmu(p)*u[i],0)-g.fix,hrs=P.reduce((a,p,i)=>a+p.hrs*u[i],0),cs=P.reduce((a,p,i)=>a+sh[i]*p.exp/100,0),
 hh=sh.reduce((a,v)=>a+v*v,0),dv=n>1?(1-hh)/(1-1/n):1,sf=1-P.reduce((a,p,i)=>a+sh[i]*(S.useSpec?p.flesh*g.raw:ucost(p))/pe(p),0),st=.5*dv+.5*sf,sco=(w.p*Math.max(0,prof/ref)+w.c*Math.min(1,cs/tg)+w.s*st)/ws;return{u,sh,rev,prof,hrs,cs,st,sco}};
 const C=[ev(P.map(p=>p.units/12)),ev(opt().u)];for(let k=0;k<12000;k++){const e=P.map(()=>-Math.log(rnd()+1e-9)),t=e.reduce((a,b)=>a+b,0),H=g.cap*(.7+.3*rnd());C.push(ev(P.map((p,i)=>Math.min(p.max/12,e[i]/t*H/p.hrs))))}
 C.sort((a,b)=>b.sco-a.sco);const seen={},top=[];for(const c of C){const k=c.sh.map(v=>Math.round(v*20)).join('-');if(seen[k])continue;seen[k]=1;top.push(c);if(top.length==5)break}return top}
 function mix(){const P=S.p,w=S.w,o=opt(),rank={},cs=CS();o.idx.forEach((i,r)=>rank[i]=r+1);MX=mixes();const cur=P.reduce((a,p)=>a+cmu(p)*(p.units/12),0)-S.g.fix;
-let s=`<h2>Product economics</h2><div class="sc"><table><tr><th>Product</th><th>Profit per unit (${cs})</th><th>Margin</th><th>Profit per machine hour (${cs})</th><th>Profit rank</th><th>Export share</th></tr>`;
+let s=`<h2>${tr('Product economics')}</h2><div class="sc"><table><tr><th>Product</th><th>Profit per unit (${cs})</th><th>Margin</th><th>Profit per machine hour (${cs})</th><th>Profit rank</th><th>Export share</th></tr>`;
 P.forEach((p,i)=>{const c=cmu(p),cf=c*FX();s+=`<tr><td>${p.n}</td><td class="${c<0?'neg':''}">${cf.toFixed(Math.abs(cf)<10?3:2)}</td><td>${prRM(p)?(c/prRM(p)*100).toFixed(0):0}%</td><td>${$(c*FX()/p.hrs)}</td><td>${rank[i]}</td><td>${p.exp}%</td></tr>`});
 s+=`</table></div><h2>What matters to you</h2><div class="fg">`+[['p','Profitability'],['c','Export focus'],['s','Stability (spread of products, less durian dependence)']].map(x=>`<label>${x[1]}: ${w[x[0]]}<input type="range" min="0" max="100" value="${w[x[0]]}" onchange="S.w['${x[0]}']=+this.value;save();render()"></label>`).join('')+`<label>Target export share of sales (%)<input type="number" value="${S.tgt}" onchange="S.tgt=+this.value;save();render()"></label></div>
-<h2>Best mixes for your priorities</h2><p class="s">Tests thousands of product combinations within your machine capacity and each product demand limit. Current plan profit: ${cs} ${$(cur*FX())} a month after fixed costs.</p><div class="sc"><table><tr><th>Rank</th><th>Mix: units a month (share of sales)</th><th>Profit a month (${cs})</th><th>Export share</th><th>Capacity used</th><th>Score</th><th></th></tr>`;
+<h2>${tr('Best mixes for your priorities')}</h2><p class="s">Tests thousands of product combinations within your machine capacity and each product demand limit. Current plan profit: ${cs} ${$(cur*FX())} a month after fixed costs.</p><div class="sc"><table><tr><th>Rank</th><th>Mix: units a month (share of sales)</th><th>Profit a month (${cs})</th><th>Export share</th><th>Capacity used</th><th>Score</th><th></th></tr>`;
 const L=['Best','Best next','3rd best','4th best','5th best'];MX.forEach((m,k)=>s+=`<tr><td><b>${L[k]}</b></td><td style="text-align:left">${P.map((p,i)=>`${p.n}: ${$(m.u[i])} (${Math.round(m.sh[i]*100)}%)`).join('<br>')}</td><td class="${m.prof<0?'neg':''}">${$(m.prof*FX())}</td><td>${(m.cs*100).toFixed(0)}%</td><td>${Math.round(m.hrs/S.g.cap*100)}%</td><td>${(m.sco*100).toFixed(0)}</td><td><button onclick="apply(${k})">Use this mix</button></td></tr>`);
-return s+`</table></div><h2>Product mix by share of sales</h2><div class="g2">${pie(shr(P.map(p=>p.units)),'Current plan')}${MX[0]?pie(shr(MX[0].u),'Best mix'):''}</div><p class="s">Using a mix switches the dashboard to Applied mix, so every statement and the risk forecast recalculate with it. Score is 0 to 100 and combines your three priorities.</p>`}
+return s+`</table></div><h2>${tr('Product mix')} — ${tr('Share of sales')}</h2><div class="g2">${pie(shr(P.map(p=>p.units)),tr('Current plan'))}${MX[0]?pie(shr(MX[0].u),'Best mix'):''}</div><p class="s">Using a mix switches the dashboard to Applied mix, so every statement and the risk forecast recalculate with it. Score is 0 to 100 and combines your three priorities.</p>`}
 const apply=k=>{S.mu=MX[k].u.map(v=>Math.round(v*12));S.scn='opt';save();render()};
-const BS=[{h:'Assets'},{l:'Cash',k:'cash',c:1},{l:'Receivables',k:'ar'},{l:'Inventory',k:'inv'},{l:'Fixed assets',k:'fa'},{l:'Total assets',k:'ta',b:1},{h:'Liabilities and equity'},{l:'Payables to farmers',k:'ap'},{l:'Loan',k:'loan'},{l:'Equity',k:'eq'},{l:'Total liabilities and equity',k:'tle',b:1}];
-function act(){const M=model(S.scn),ml=ML(),f=FX(),cs=CS();let s=`<h2>Enter what really happened each month (amounts in ${cs})</h2><div class="sc"><table><tr><th>Month</th><th>Plan sales</th><th>Actual sales</th><th>Variance</th><th>Plan costs</th><th>Actual costs</th><th>Variance</th><th>Actual profit</th></tr>`;
+const getBS=()=>[{h:tr('Assets')},{l:tr('Cash'),k:'cash',c:1},{l:tr('Receivables'),k:'ar'},{l:tr('Inventory'),k:'inv'},{l:tr('Fixed assets'),k:'fa'},{l:tr('Total assets'),k:'ta',b:1},{h:tr('Liabilities and equity')},{l:tr('Payables to farmers'),k:'ap'},{l:tr('Loan'),k:'loan'},{l:tr('Equity'),k:'eq'},{l:tr('Total liabilities and equity'),k:'tle',b:1}];
+function act(){const M=model(S.scn),ml=ML(),f=FX(),cs=CS();let s=`<h2>${tr('Actual vs plan')} (${cs})</h2><div class="sc"><table><tr><th>Month</th><th>Plan sales</th><th>Actual sales</th><th>Variance</th><th>Plan costs</th><th>Actual costs</th><th>Variance</th><th>Actual profit</th></tr>`;
 S.a.forEach((a,i)=>{const m=M[i],pm=m.rev*f,pc=(m.cogs+m.sell+m.fix)*f,has=a.rev!=='',hc=a.cost!=='',ar=has?+a.rev*f:0,acv=hc?+a.cost*f:0,vr=ar-pm,vc=pc-acv;
 s+=`<tr><td>${ml[i]}</td><td>${$(pm)}</td><td><input type="number" step="any" value="${has?+(a.rev*f).toFixed(2):''}" onchange="ac(${i},'rev',this.value)"></td><td class="${has?vr<0?'neg':'pos':''}">${has?$(vr):''}</td><td>${$(pc)}</td><td><input type="number" step="any" value="${hc?+(a.cost*f).toFixed(2):''}" onchange="ac(${i},'cost',this.value)"></td><td class="${hc?vc<0?'neg':'pos':''}">${hc?$(vc):''}</td><td>${has&&hc?$(ar-acv):''}</td></tr>`});
 return s+'</table></div><p class="s">Costs = durian and materials, selling, and fixed costs. A positive cost variance means you spent less than plan.</p>'}
+function supplyTableHtml(){const g=S.g,P=S.p,Y=YL(),sY=+g.start.slice(0,4),cpM=i=>(g.capPct&&g.capPct[i]!==undefined?g.capPct[i]:100)/100,cpT=i=>(g.trPct&&g.trPct[i]!==undefined?g.trPct[i]:cpM(i)*100)/100,yPct=(S.cn.y||40)/100,expOn=S.expSupply;
+const planDemand=yr=>{const yi=yr-sY;if(yi<0||yi>=S.hz)return null;const gf=Math.pow(1+g.gr/100,yi),o=S.scn==='opt'&&(S.mu&&S.mu.length==P.length)?S.mu:P.map(p=>p.units);const flKg=P.reduce((a,p,i)=>{const cp=p.ramp==='tr'?cpT(yi):cpM(yi),ef=S.usePr?Math.pow(1+(p.adj||0)/100,S.pe):1;return a+o[i]*cp*gf*ef*(p.flesh||0)},0);return (flKg/1000)/yPct};
+return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:28px 0 10px"><h2 style="margin:0">${tr('Malaysia Durian Production Data Analysis (2014–2035)')}</h2><button class="${expOn?'on':''}" onclick="S.expSupply=!S.expSupply;save();render()">${tr('Export Supply Analysis in Risk Report')}: ${expOn?'ON':'OFF'}</button></div>
+<p class="s" style="margin-bottom:10px">DOSM &amp; KPKM historical series (2014–2024, 36% Musang King share) and 10-year Musang King harvest forecast (2025–2035), cross-checked against our plan's whole-fruit demand (${(yPct*100).toFixed(0)}% flesh yield) to justify sales volume &amp; risk assumptions.</p>
+<div class="g2"><div><h3 style="font-size:15px;margin:0 0 6px">Historical Production &amp; Est. Musang King (DOSM / KPKM)</h3><div class="sc"><table><tr><th>Year</th><th>Total Durian (MT)</th><th>YoY Growth</th><th>Est. MK (36%)</th><th>Notes</th></tr>${SUPPLY_HIST.map(r=>`<tr><td>${r.y}</td><td>${r.tot}</td><td>${r.yoy}</td><td>~${$(r.mk)}</td><td style="text-align:left;color:var(--mu)">${r.note||'—'}</td></tr>`).join('')}</table></div><p class="s" style="margin-top:6px">*2024 (568,806.8 MT) uses revised DOSM thousand-tonne series; 2022 KPKM alternative = 455,458 MT (~163,965 MT MK).</p></div>
+<div><h3 style="font-size:15px;margin:0 0 6px">10-Year Musang King Forecast vs Plan Demand (MT)</h3><div class="sc"><table><tr><th>Year</th><th>Forecast MK (MT)</th><th>Plan Demand</th><th>% Nat. Crop</th><th>Key Supply Driver</th></tr>${SUPPLY_FCST.map(r=>{const pd=planDemand(r.y),sh=pd!=null?(pd/r.mid*100):null;return `<tr><td>${r.y}</td><td>${r.rng}</td><td>${pd!=null?$(pd)+' t':'—'}</td><td class="${sh!=null&&sh>10?'neg':''}">${sh!=null?sh.toFixed(1)+'%':'—'}</td><td style="text-align:left;white-space:normal;min-width:220px">${r.drv}</td></tr>`}).join('')}</table></div></div></div>
+<div class="box" style="margin-top:10px"><b>Structural Supply Drivers &amp; Downside Risks (Justifying Volume &amp; Cost Index)</b><ul style="margin:6px 0 0;padding-left:18px"><li><b>Maturity Curve (2015–2020 Boom):</b> Thousands of hectares planted during 2015–2020 reach commercial maturity (6–8 yrs old) in 2025–2030, creating a structural supply surge that lowers raw-material index assumptions (0.80–0.90) in our plan.</li><li><b>Tree Yield Scaling:</b> A 6-year tree bears 20–30 fruits, rising exponentially to ~100 fruits/season (up to 2 seasons/yr) by year 10.</li><li><b>Growing Musang King Share:</b> Currently ~36% of Malaysia output, with MK acreage expanding 8–12% faster annually than legacy clones.</li><li><b>Downside Risk Controls:</b> Canker outbreaks (10–30% tree loss; up to 80% yield drop), late-2025 market saturation price compression, and alternate bearing cycles are parameterized directly in our Monte Carlo Risk Forecast.</li></ul></div>`}
 function inputs(){const g=S.g,on=S.useSpec,ph2=S.usePhase2,f=FX(),cs=CS(),rr=rmbRate(),Y=YL(),F=[['cg','Capacity growth (% a year)'],['sp','Selling and delivery (% of sales)'],['gr','Unit growth (% a year)'],['pi','Selling price rise (% a year)'],['ci','Cost inflation (% a year)'],['ard','Customer payment days'],['invd','Inventory days (of cost)'],['apd','Farmer payment days'],['tx','Tax rate (%)'],['cash0','Opening cash',1],['ar0','Opening receivables',1],['inv0','Opening inventory',1],['ap0','Opening payables',1],['fa0','Fixed assets (net)',1],['loan0','Loan balance',1],['ir','Loan interest (% a year)'],['rep','Loan repayment per month',1]];
 const detCols=[['kg','Net kg per unit',0],['flesh','Flesh kg per unit',0],['oth',`Other cost per unit (${cs})`,1],['hrs','Machine hours per unit',0],['max','Max demand',0],['exp','Export share of sales (%)',0]],dim=on?'':'opacity:.42';
-let s=`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 10px"><h2 style="margin:0">Products (100% Full Production Baseline)</h2><button class="${on?'on':''}" onclick="S.useSpec=!S.useSpec;save();render()">Detailed Specs (Net kg onwards): ${on?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">All monetary figures are displayed and entered in ${cs}. ${on?'Detailed Specs are ON — Flesh kg, Other cost, and Machine hours are factored into the financial projection.':'Detailed Specs are OFF — Cost of sales is auto-calculated from Price and Gross Margin %. Net kg onwards are not factored into the financial projection.'}</p><div class="sc"><table><tr><th>Name</th><th>Price (${cs})</th><th>Gross Margin %</th><th>Cost of Sales (${cs})</th><th>Full Prod. Units / Year</th><th>Full Prod. Revenue / Year (${cs})</th><th>Ramp Type</th>${detCols.map(d=>`<th style="${dim}">${d[1]}</th>`).join('')}<th></th></tr>`;
+const coOpts=(cur)=>S.cos.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${c.n}</option>`).join('');
+let s=`<div class="box" style="margin-top:16px"><b>${tr('Causal Factors Driving P&L, Cash Flow & Risk')}</b><p class="s" style="margin:4px 0 0">1) <b>Product Volumes, Ex-Factory Prices, Gross Margin % &amp; Entity Assignment</b> below + <b>Capacity Ramp-Up %</b> generate P&amp;L Sales and COGS. 2) <b>Product Mix &amp; China Market TAM</b> calibrate capacity &amp; export shares. 3) <b>Operating Expenses (% of sales + monthly base + inflation)</b> drive EBITDA. 4) <b>AR / AP / Inventory Days &amp; Capex</b> convert P&amp;L directly into the Cash Flow Waterfall. 5) <b>Malaysia Durian Production Analysis (2014–2035)</b> &amp; shock events govern the 2,000-path Monte Carlo Risk Forecast.</p></div>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 10px"><h2 style="margin:0">${tr('Products (100% Full Production Baseline)')}</h2><button class="${on?'on':''}" onclick="S.useSpec=!S.useSpec;save();render()">Detailed Specs (Net kg onwards): ${on?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">All monetary figures are displayed and entered in ${cs}. ${on?'Detailed Specs are ON — Flesh kg, Other cost, and Machine hours are factored into the financial projection.':'Detailed Specs are OFF — Cost of sales is auto-calculated from Price and Gross Margin %. Net kg onwards are not factored into the financial projection.'}</p><div class="sc"><table><tr><th>${tr('Name')}</th><th>${tr('Entity')}</th><th>Price (${cs})</th><th>${tr('Gross Margin %')}</th><th>Cost of Sales (${cs})</th><th>Full Prod. Units / Year</th><th>Full Prod. Revenue / Year (${cs})</th><th>${tr('Ramp Type')}</th>${detCols.map(d=>`<th style="${dim}">${d[1]}</th>`).join('')}<th></th></tr>`;
 let totRev=0,totGp=0,y1T=0,y2T=0,y3T=0;const cpM=i=>(g.capPct&&g.capPct[i]!==undefined?g.capPct[i]:100)/100,cpT=i=>(g.trPct&&g.trPct[i]!==undefined?g.trPct[i]:cpM(i)*100)/100;
-let rRows='';S.p.forEach((p,i)=>{const dp=prRM(p)*f,cos=ucost(p)*f,rev=dp*p.units,gp=rev*((p.gm??50)/100),k0=p.ramp==='tr'?cpT(0):cpM(0),k1=p.ramp==='tr'?cpT(1):cpM(1),k2=p.ramp==='tr'?cpT(2):cpM(2);totRev+=rev;totGp+=gp;y1T+=rev*k0;y2T+=rev*k1;y3T+=rev*k2;
-rRows+=`<tr><td>${p.n}</td><td>${+dp.toFixed(4)} ${cs}</td><td>${$(rev*k0)}</td><td>${$(rev*k1)}</td><td>${$(rev*k2)}</td><td>${p.gm??50}%</td><td>${$(gp)}</td></tr>`;
-s+=`<tr><td><input class="nm" value="${p.n}" onchange="ip(${i},'n',this.value)"></td><td><input type="number" step="any" value="${+dp.toFixed(4)}" onchange="ipC(${i},'price',this.value)"></td><td><input type="number" step="any" value="${p.gm??50}" onchange="ip(${i},'gm',this.value)"></td><td style="vertical-align:middle;font-weight:600;color:var(--mu)">${cos.toFixed(Math.abs(cos)<10?3:2)}</td><td><input class="un" type="number" step="any" value="${p.units}" onchange="ip(${i},'units',this.value)"></td><td style="vertical-align:middle;font-weight:600">${$(rev)}</td><td><select onchange="ip(${i},'ramp',this.value)"><option value="mfg" ${p.ramp!=='tr'?'selected':''}>Manufacturing</option><option value="tr" ${p.ramp==='tr'?'selected':''}>Trading</option></select></td>`+detCols.map(([k,,c])=>`<td style="${dim}"><input type="number" step="any" value="${c?+(p[k]*f).toFixed(2):p[k]}" ${on?'':'disabled'} onchange="${c?`ipC(${i},'${k}',this.value)`:`ip(${i},'${k}',this.value)`}"></td>`).join('')+`<td><button onclick="S.p.splice(${i},1);S.mu=null;save();render()">Remove</button></td></tr>`});
-s+=`<tr class="b"><td>Total (${cs})</td><td></td><td>${totRev?(totGp/totRev*100).toFixed(2):0}%</td><td></td><td></td><td>${$(totRev)}</td><td></td>${detCols.map(()=>`<td style="${dim}"></td>`).join('')}<td></td></tr></table></div><p><button onclick="S.p.push({n:'New product',price:30,gm:50,kg:.4,flesh:.2,oth:3,hrs:.03,units:12000,max:36000,exp:99,ramp:'mfg'});S.mu=null;save();render()">Add product</button></p>
-<h2>Three-Year Capacity Ramp-Up &amp; Full Production Breakdown (${cs})</h2><div class="sc"><table><tr><th>Core Product Line</th><th>Ex-factory Price (${cs})</th><th>${Y[0]||'Year 1'} (${(cpM(0)*100).toFixed(0)}% Mfg / ${(cpT(0)*100).toFixed(0)}% Trad)</th><th>${Y[1]||'Year 2'} (${(cpM(1)*100).toFixed(0)}% Mfg / ${(cpT(1)*100).toFixed(0)}% Trad)</th><th>${Y[2]||'Year 3'} (${(cpM(2)*100).toFixed(0)}% Mfg / ${(cpT(2)*100).toFixed(0)}% Trad)</th><th>Gross Margin</th><th>Full Production Gross Profit (${cs})</th></tr>${rRows}<tr class="b"><td>Joint Venture Company Total</td><td>—</td><td>${$(y1T)}</td><td>${$(y2T)}</td><td>${$(y3T)}</td><td>${totRev?(totGp/totRev*100).toFixed(2):0}%</td><td>${$(totGp)}</td></tr></table></div>
-<h2>Manufacturing capacity achieved by year (% of full production units)</h2><p class="s" style="margin-bottom:8px">Applies to Manufacturing products (e.g., 20% in Year 1, 50% in Year 2, 100% in Year 3, 150% in Year 4, 200% in Year 5).</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">${Y.map((l,i)=>`<label>${l}<input type="number" step="any" value="${g.capPct?g.capPct[i]??100:100}" onchange="gcp(${i},this.value)"></label>`).join('')}</div>
-<h2>Fresh fruit trading capacity achieved by year (% of 20k tons)</h2><p class="s" style="margin-bottom:8px">Applies to Trading products (25% = 5k tons, 50% = 10k tons, 100% = 20k tons, 125% = 25k tons, 150% = 30k tons).</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">${Y.map((l,i)=>`<label>${l}<input type="number" step="any" value="${g.trPct?g.trPct[i]??100:100}" onchange="gtr(${i},this.value)"></label>`).join('')}</div>
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:24px 0 6px"><h2 style="margin:0">Phase 2 / Ecosystem Revenue &amp; Cost Adjustments (${cs})</h2><button class="${ph2?'on':''}" onclick="S.usePhase2=!S.usePhase2;save();render()">Phase 2 Adjustments: ${ph2?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">${ph2?'Phase 2 Adjustments are ON — reflects additional Year 3–5 revenue & cost expansion in the 5-year P&L forecast.':'Phase 2 Adjustments are OFF — P&L reflects only the 6 core product lines.'}</p><div class="sc" style="${ph2?'':'opacity:.48'}"><table><tr><th>Metric (${cs})</th>${Y.map(l=>`<th>${l}</th>`).join('')}</tr><tr><td>Additional Revenue (${cs})</td>${Y.map((_,i)=>`<td><input type="number" step="any" ${ph2?'':'disabled'} value="${Math.round(((g.ph2Rev&&g.ph2Rev[i])||0)/rr*f)}" onchange="gph('ph2Rev',${i},this.value)"></td>`).join('')}</tr><tr><td>Additional Cost (${cs})</td>${Y.map((_,i)=>`<td><input type="number" step="any" ${ph2?'':'disabled'} value="${Math.round(((g.ph2Cost&&g.ph2Cost[i])||0)/rr*f)}" onchange="gph('ph2Cost',${i},this.value)"></td>`).join('')}</tr></table></div>
-<h2>Business assumptions</h2><div class="fg"><label>First month<input type="month" value="${g.start}" onchange="gp('start',this.value,1)"></label>`;
-F.forEach(([k,lb,c])=>s+=`<label>${lb}${c?` (${cs})`:''}<input type="number" step="any" value="${c?+(g[k]*f).toFixed(2):g[k]}" onchange="${c?`gpC('${k}',this.value)`:`gp('${k}',this.value)`}"></label>`);
+let rRows='',entCount=0;S.p.forEach((p,i)=>{const pco=p.co||S.cos[0]?.id||'mfg';if(S.co!=='all'&&pco!==S.co)return;entCount++;const dp=prRM(p)*f,cos=ucost(p)*f,rev=dp*p.units,gp=rev*((p.gm??50)/100),k0=p.ramp==='tr'?cpT(0):cpM(0),k1=p.ramp==='tr'?cpT(1):cpM(1),k2=p.ramp==='tr'?cpT(2):cpM(2),isRet=/2a\.|2c\.|3\./i.test(p.n);totRev+=rev;totGp+=gp;y1T+=rev*k0;y2T+=rev*k1;y3T+=rev*k2;
+rRows+=`<tr><td>${p.n}</td><td>${+dp.toFixed(4)} ${cs}${isRet?' <span style="color:var(--mu);font-size:12px">(35% retail)</span>':''}</td><td>${$(rev*k0)}</td><td>${$(rev*k1)}</td><td>${$(rev*k2)}</td><td>${p.gm??50}%</td><td>${$(gp)}</td></tr>`;
+s+=`<tr><td><input class="nm" value="${p.n}" onchange="ip(${i},'n',this.value)"></td><td><select onchange="ip(${i},'co',this.value)">${coOpts(pco)}</select></td><td><input type="number" step="any" value="${+dp.toFixed(4)}" onchange="ipC(${i},'price',this.value)"></td><td><input type="number" step="any" value="${p.gm??50}" onchange="ip(${i},'gm',this.value)"></td><td style="vertical-align:middle;font-weight:600;color:var(--mu)">${cos.toFixed(Math.abs(cos)<10?3:2)}</td><td><input class="un" type="number" step="any" value="${p.units}" onchange="ip(${i},'units',this.value)"></td><td style="vertical-align:middle;font-weight:600">${$(rev)}</td><td><select onchange="ip(${i},'ramp',this.value)"><option value="mfg" ${p.ramp!=='tr'?'selected':''}>${tr('Manufacturing')}</option><option value="tr" ${p.ramp==='tr'?'selected':''}>${tr('Trading')}</option></select></td>`+detCols.map(([k,,c])=>`<td style="${dim}"><input type="number" step="any" value="${c?+(p[k]*f).toFixed(2):p[k]}" ${on?'':'disabled'} onchange="${c?`ipC(${i},'${k}',this.value)`:`ip(${i},'${k}',this.value)`}"></td>`).join('')+`<td><button onclick="S.p.splice(${i},1);S.mu=null;save();render()">${tr('Remove')}</button></td></tr>`});
+if(!entCount)s+=`<tr><td colspan="15" style="text-align:left;color:var(--rd);padding:10px"><b>${coName(S.co)}</b> currently has 0 products assigned. Switch to <button onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button> to reassign a product&apos;s <b>${tr('Entity')}</b> column, or click <b>+ ${tr('Add product')}</b> below.</td></tr>`;
+const entProdsAll=S.p.filter(p=>S.co==='all'||(p.co||S.cos[0]?.id||'mfg')===S.co),isOnlyTr=entProdsAll.length>0&&entProdsAll.every(p=>p.ramp==='tr');
+const A5=ann(sc()),tePct=i=>(g.threeExpPct&&g.threeExpPct[i]!==undefined?g.threeExpPct[i]:11),fyRows=A5.map((a,i)=>{const txpS=a.rev*(tePct(i)/100),pbtS=a.gp-txpS,taxS=Math.max(0,pbtS)*(g.tx/100),niS=pbtS-taxS,capVal=isOnlyTr?(g.trPct&&g.trPct[i]!==undefined?g.trPct[i]:100):(g.capPct&&g.capPct[i]!==undefined?g.capPct[i]:100);return{y:Y[i],cap:capVal,rev:a.rev,cogs:a.cogs,gp:a.gp,gm:a.rev?a.gp/a.rev*100:0,txpS,taxS,niS,niPlan:a.ni}}),fyTot=k=>fyRows.reduce((a,b)=>a+b[k],0),maxRev5=Math.max(1,...fyRows.map(r=>r.rev));
+s+=`<tr class="b"><td>${tr('Total')} (${cs})</td><td></td><td></td><td>${totRev?(totGp/totRev*100).toFixed(2):0}%</td><td></td><td></td><td>${$(totRev)}</td><td></td>${detCols.map(()=>`<td style="${dim}"></td>`).join('')}<td></td></tr></table></div><p><button onclick="S.p.push({n:'New product',price:30,gm:50,kg:.4,flesh:.2,oth:3,hrs:.03,units:12000,max:36000,exp:99,ramp:'mfg',co:S.co==='all'?(S.cos[0]?.id||'mfg'):S.co});S.mu=null;save();render()">${tr('Add product')}</button></p>
+<h2>Three-Year Capacity Ramp-Up &amp; Full Production Breakdown (${cs})</h2><div class="sc"><table><tr><th>Core Product Line</th><th>Ex-factory Price (${cs})</th><th>${Y[0]||'Year 1'} (${(cpM(0)*100).toFixed(0)}% Mfg / ${(cpT(0)*100).toFixed(0)}% Trad)</th><th>${Y[1]||'Year 2'} (${(cpM(1)*100).toFixed(0)}% Mfg / ${(cpT(1)*100).toFixed(0)}% Trad)</th><th>${Y[2]||'Year 3'} (${(cpM(2)*100).toFixed(0)}% Mfg / ${(cpT(2)*100).toFixed(0)}% Trad)</th><th>${tr('Gross Margin %')}</th><th>Full Production Gross Profit (${cs})</th></tr>${rRows}<tr class="b"><td>${coName(S.co)} ${tr('Total')}</td><td>—</td><td>${$(y1T)}</td><td>${$(y2T)}</td><td>${$(y3T)}</td><td>${totRev?(totGp/totRev*100).toFixed(2):0}%</td><td>${$(totGp)}</td></tr></table></div>
+<h2>${tr('Manufacturing capacity achieved by year (% of full production units)')}</h2><p class="s" style="margin-bottom:8px">Applies to Manufacturing products (e.g., 20% in Year 1, 50% in Year 2, 100% in Year 3, 150% in Year 4, 200% in Year 5).</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">${Y.map((l,i)=>`<label>${l}<input type="number" step="any" value="${g.capPct?g.capPct[i]??100:100}" onchange="gcp(${i},this.value)"></label>`).join('')}</div>
+<h2>${tr('Fresh fruit trading capacity achieved by year (% of 20k tons)')}</h2><p class="s" style="margin-bottom:8px">Applies to Trading products (25% = 5k tons, 50% = 10k tons, 100% = 20k tons, 125% = 25k tons, 150% = 30k tons).</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">${Y.map((l,i)=>`<label>${l}<input type="number" step="any" value="${g.trPct?g.trPct[i]??100:100}" onchange="gtr(${i},this.value)"></label>`).join('')}</div>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:24px 0 6px"><h2 style="margin:0">Phase 2 / Ecosystem Revenue &amp; Cost Adjustments (${cs})</h2><div style="display:flex;gap:8px;align-items:center"><label style="display:inline-flex;align-items:center;gap:6px;margin:0">${tr('Entity')} <select onchange="gp('ph2Co',this.value,1)">${coOpts(g.ph2Co||'mfg')}</select></label><button class="${ph2?'on':''}" onclick="S.usePhase2=!S.usePhase2;save();render()">Phase 2 Adjustments: ${ph2?'ON':'OFF'}</button></div></div><p class="s" style="margin-bottom:8px">${ph2?'Phase 2 Adjustments are ON — reflects additional Year 3–5 revenue & cost expansion in the P&L forecast.':'Phase 2 Adjustments are OFF — P&L reflects only the core product lines.'}</p><div class="sc" style="${ph2?'':'opacity:.48'}"><table><tr><th>Metric (${cs})</th>${Y.map(l=>`<th>${l}</th>`).join('')}</tr><tr><td>Additional Revenue (${cs})</td>${Y.map((_,i)=>`<td><input type="number" step="any" ${ph2?'':'disabled'} value="${Math.round(((g.ph2Rev&&g.ph2Rev[i])||0)/rr*f)}" onchange="gph('ph2Rev',${i},this.value)"></td>`).join('')}</tr><tr><td>Additional Cost (${cs})</td>${Y.map((_,i)=>`<td><input type="number" step="any" ${ph2?'':'disabled'} value="${Math.round(((g.ph2Cost&&g.ph2Cost[i])||0)/rr*f)}" onchange="gph('ph2Cost',${i},this.value)"></td>`).join('')}</tr></table></div>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:24px 0 6px"><h2 style="margin:0">Three Expenses &amp; Interest Schedule (% of Revenue by Year)</h2><button class="${S.useThreeExp?'on':''}" onclick="S.useThreeExp=!S.useThreeExp;save();render()">Add to P&amp;L Model: ${S.useThreeExp?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">Reference schedule: 14% → 13% → 12% → 11.5% → 11% (used in the 5-Year Comprehensive Summary below; itemized operating expenses, 4% selling, depreciation &amp; loan interest remain intact on the P&amp;L tab).</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(88px,1fr))">${Y.map((l,i)=>`<label>${l} (%)<input type="number" step="0.1" value="${tePct(i)}" onchange="gtxp(${i},this.value)"></label>`).join('')}</div>
+<h2>${tr('Five-Year Comprehensive Financial Forecast')} (${Y[0]}–${Y[Y.length-1]}, ${cs})</h2>
+<p class="s" style="margin-bottom:8px">Live cross-check of the active entity (${coName(S.co)}) combining your product ramp-up, Phase 2 adjustments, Three Expenses % schedule (${tePct(0)}%→${tePct(Math.min(4,Y.length-1))}%), and Nansha ${g.tx}% tax rate — alongside the Detailed P&amp;L Net Profit (with itemized opex preserved).</p>
+<div class="sc"><table><tr><th>Core Financial Metric (${cs})</th>${fyRows.map(r=>`<th>${r.y} (${r.cap}%)</th>`).join('')}<th>${tr('Total')} (${S.hz}Y)</th></tr>
+<tr class="b"><td>${tr('Total operating revenue (Sales)')}</td>${fyRows.map(r=>`<td>${$(r.rev)}</td>`).join('')}<td>${$(fyTot('rev'))}</td></tr>
+<tr><td>${tr('Total operating cost (COGS)')}</td>${fyRows.map(r=>`<td>${$(r.cogs)}</td>`).join('')}<td>${$(fyTot('cogs'))}</td></tr>
+<tr class="b"><td>${tr('Operating gross profit')}</td>${fyRows.map(r=>`<td>${$(r.gp)}</td>`).join('')}<td>${$(fyTot('gp'))}</td></tr>
+<tr><td>${tr('Comprehensive gross margin (%)')}</td>${fyRows.map(r=>`<td>${r.gm.toFixed(2)}%</td>`).join('')}<td>${(fyTot('rev')?fyTot('gp')/fyTot('rev')*100:0).toFixed(2)}%</td></tr>
+<tr><td>Three expenses &amp; interest (14%→11%)</td>${fyRows.map(r=>`<td>${$(r.txpS)}</td>`).join('')}<td>${$(fyTot('txpS'))}</td></tr>
+<tr><td>Corporate income tax (Nansha ${g.tx}%)</td>${fyRows.map(r=>`<td>${$(r.taxS)}</td>`).join('')}<td>${$(fyTot('taxS'))}</td></tr>
+<tr class="b"><td>${tr('Net profit attributable to parent')} (Schedule Ref.)</td>${fyRows.map(r=>`<td class="${r.niS<0?'neg':'pos'}">${$(r.niS)}</td>`).join('')}<td>${$(fyTot('niS'))}</td></tr>
+<tr><td>Detailed P&amp;L Net Profit (w/ Itemized Opex)</td>${fyRows.map(r=>`<td class="${r.niPlan<0?'neg':''}">${$(r.niPlan)}</td>`).join('')}<td>${$(fyTot('niPlan'))}</td></tr></table></div>
+<h2>${tr('Five-Year Revenue & Net Profit Growth Curve')} (${cs})</h2>
+<div class="box">${fyRows.map((r,idx)=>`<div style="display:grid;grid-template-columns:110px 1fr 235px;gap:12px;align-items:center;margin:${idx?10:0}px 0 0"><span style="font-weight:700;color:${idx===fyRows.length-1?'var(--go)':'var(--ink)'}">${r.y} (${r.cap}%)</span><div class="pb" style="height:18px;border-radius:6px"><div style="width:${(r.rev/maxRev5*100).toFixed(1)}%;background:${idx===fyRows.length-1?'var(--go)':'var(--ac)'}"></div></div><span style="text-align:right;font-variant-numeric:tabular-nums">Rev <b>${ab(r.rev)}</b> / Net <b>${ab(r.niS)}</b> ${cs}</span></div>`).join('')}</div>
+${supplyTableHtml()}
+<h2>${tr('Business assumptions')}</h2><div class="fg"><label>First month<input type="month" value="${g.start}" onchange="gp('start',this.value,1)"></label>`;
+F.forEach(([k,lb,c])=>s+=`<label>${tr(lb)}${c?` (${cs})`:''}<input type="number" step="any" value="${c?+(g[k]*f).toFixed(2):g[k]}" onchange="${c?`gpC('${k}',this.value)`:`gp('${k}',this.value)`}"></label>`);
 s+=`</div><h2>Durian price seasonality (1.00 = normal)</h2><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">`+ML().slice(0,12).map((l,i)=>`<label>${l.slice(0,3)}<input type="number" step="0.05" value="${g.se[i]}" onchange="gs(${i},this.value)"></label>`).join('')+`</div><h2>Durian purchase price index by year (1.00 = base price; below 1 reflects the 2026 to 2030 supply glut)</h2><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">${Y.map((l,i)=>`<label>${l}<input type="number" step="0.05" value="${g.pidx[i]}" onchange="gx(${i},this.value)"></label>`).join('')}</div><h2>Currency rates (1 MYR equals)</h2><div class="fg">${Object.keys(S.rates).filter(k=>k!='MYR').map(k=>`<label>${k}<input type="number" step="any" value="${S.rates[k]}" onchange="S.rates['${k}']=+this.value;save();render()"></label>`).join('')}</div><p class="s">${S.rd} Edit any rate and every figure updates.</p><p><button onclick="if(confirm('Reset everything to the sample data?')){S=JSON.parse(JSON.stringify(D));save();render()}">Reset to sample data</button></p>`;return s}
 const adjP=(i,d)=>{const v=Math.max(-30,Math.min(30,(S.p[i].adj||0)+d));S.p[i].adj=v;save();render()};
-const gp=(k,v,t)=>{S.g[k]=t?v:+v;save();render()},gpC=(k,v)=>{S.g[k]=+v/FX();save();render()},gcp=(i,v)=>{if(!S.g.capPct)S.g.capPct=D.g.capPct.slice();S.g.capPct[i]=+v;save();render()},gtr=(i,v)=>{if(!S.g.trPct)S.g.trPct=D.g.trPct.slice();S.g.trPct[i]=+v;save();render()},gtxp=(i,v)=>{if(!S.g.threeExpPct)S.g.threeExpPct=D.g.threeExpPct.slice();S.g.threeExpPct[i]=+v;save();render()},gph=(k,i,v)=>{if(!S.g[k])S.g[k]=D.g[k].slice();S.g[k][i]=+v/FX()*rmbRate();save();render()},gs=(i,v)=>{S.g.se[i]=+v;save();render()},ip=(i,k,v)=>{S.p[i][k]=k=='n'||k=='ramp'?v:+v;save();render()},ipC=(i,k,v)=>{S.p[i][k]=k==='price'?+v/FX()*rmbRate():+v/FX();save();render()},ac=(i,k,v)=>{S.a[i][k]=v===''?'':+v/FX();save();render()},rk=(k,v)=>{S.r[k]=+v;save();render()},gx=(i,v)=>{S.g.pidx[i]=+v;save();render()},ox=(i,k,v)=>{S.g.ox[i][k]=k=='n'?v:k==='amt'?+v/FX():+v;save();render()},cfxEd=(i,k,v)=>{S.g.cfx[i][k]=k==='amt'?+v/FX():v;save();render()},cx=(k,v)=>{S.cn[k]=+v;save();render()},cs=(i,v)=>{S.cn.sup[i]=+v;save();render()},ev=(i,k,v)=>{S.r.ev[i][k]=k=='n'?v:+v;save();render()};
-const T=['Overview','P&L','Cash flow','Balance sheet','Inputs & Pricing','Product mix','Risk forecast','Actual vs plan','Export plan'];
-function bchk(){const ok=sc().every(m=>Math.abs(m.ta-m.tle)<1);return `<p class="s">${ok?'Balance sheet balances in every month.':'Warning: balance sheet does not balance.'}</p>`}
-function render(){if(S.tab>=9||S.tab<0)S.tab=0;const y=scrollY,vv=[overview,()=>plp()+stat(plRows(),1),()=>cfp()+stat(cfRows(),1),()=>stat(BS,0)+bchk(),()=>inputs()+pricing(),mix,risk,act,china][S.tab]();
+const gp=(k,v,t)=>{S.g[k]=t?v:+v;save();render()},gpC=(k,v)=>{S.g[k]=+v/FX();save();render()},gcp=(i,v)=>{if(!S.g.capPct)S.g.capPct=D.g.capPct.slice();S.g.capPct[i]=+v;save();render()},gtr=(i,v)=>{if(!S.g.trPct)S.g.trPct=D.g.trPct.slice();S.g.trPct[i]=+v;save();render()},gtxp=(i,v)=>{if(!S.g.threeExpPct)S.g.threeExpPct=D.g.threeExpPct.slice();S.g.threeExpPct[i]=+v;save();render()},gph=(k,i,v)=>{if(!S.g[k])S.g[k]=D.g[k].slice();S.g[k][i]=+v/FX()*rmbRate();save();render()},gs=(i,v)=>{S.g.se[i]=+v;save();render()},ip=(i,k,v)=>{S.p[i][k]=(k=='n'||k=='ramp'||k=='co')?v:+v;save();render()},ipC=(i,k,v)=>{S.p[i][k]=k==='price'?+v/FX()*rmbRate():+v/FX();save();render()},ac=(i,k,v)=>{S.a[i][k]=v===''?'':+v/FX();save();render()},rk=(k,v)=>{S.r[k]=+v;save();render()},gx=(i,v)=>{S.g.pidx[i]=+v;save();render()},ox=(i,k,v)=>{S.g.ox[i][k]=(k=='n'||k=='co')?v:k==='amt'?+v/FX():+v;save();render()},cfxEd=(i,k,v)=>{S.g.cfx[i][k]=k==='amt'?+v/FX():v;save();render()},cx=(k,v)=>{S.cn[k]=+v;save();render()},cs=(i,v)=>{S.cn.sup[i]=+v;save();render()},ev=(i,k,v)=>{S.r.ev[i][k]=k=='n'?v:+v;save();render()};
+const T=['Overview','P&L','Cash flow','Balance sheet','Inputs & Pricing','Product mix','Risk forecast','Actual vs plan','Export plan','Group & Equity'];
+function bchk(){const ok=sc().every(m=>Math.abs(m.ta-m.tle)<1);return `<p class="s">${ok?tr('Balance sheet balances in every month.'):tr('Warning: balance sheet does not balance.')}</p>`}
+const coEd=(ci,k,v)=>{const c=S.cos[ci];if(!c)return;c[k]=(k==='n'||k==='act'||k==='notes')?v:(k==='paidUp'||k==='valMan'?+v/FX():+v);save();render()};
+const addCo=()=>{const id='co'+Date.now().toString(36).slice(-4);S.cos.push({id,n:`New Entity ${S.cos.length+1}`,act:'New Principal Activity',capShare:10,valMult:8,valMan:0,paidUp:1000000,divPct:30,notes:'',sh:[{n:'Lead Sponsor',cls:'Ordinary (Class A)',eq:60,div:60,cap:600000},{n:'Strategic Partner',cls:'Ordinary (Class B)',eq:40,div:40,cap:400000}]});S.co=id;save();render()};
+const remCo=ci=>{if(S.cos.length<=1)return;const rem=S.cos.splice(ci,1)[0],fb=S.cos[0].id;S.p.forEach(p=>{if(p.co===rem.id)p.co=fb});S.g.ox.forEach(o=>{if(o.co===rem.id)o.co='shared'});(S.g.cfx||[]).forEach(x=>{if(x.co===rem.id)x.co='shared'});if(S.g.ph2Co===rem.id)S.g.ph2Co=fb;if(S.co===rem.id)S.co='all';save();render()};
+const shEd=(ci,si,k,v)=>{const sh=S.cos[ci]?.sh?.[si];if(!sh)return;sh[k]=(k==='n'||k==='cls')?v:+v;if(k==='eq')sh.cap=(S.cos[ci].paidUp||0)*(+v)/100;save();render()};
+const addSh=ci=>{const c=S.cos[ci];if(!c)return;c.sh.push({n:'New Investor',cls:'Preference / Class B',eq:0,div:0,cap:0});save();render()};
+const normSh=ci=>{const c=S.cos[ci];if(!c||!c.sh.length)return;const se=c.sh.reduce((a,x)=>a+(+x.eq||0),0)||1,sd=c.sh.reduce((a,x)=>a+(+x.div||0),0)||1;c.sh.forEach(x=>{x.eq=+(x.eq/se*100).toFixed(2);x.div=+(x.div/sd*100).toFixed(2);x.cap=(c.paidUp||0)*x.eq/100});save();render()};
+function coStats(coId){const M=sc(coId),A=ann(M),sum=k=>A.reduce((a,b)=>a+b[k],0),rev=sum('rev'),gp=sum('gp'),ni=sum('ni'),endCash=M[M.length-1]?.cash||0,cx=sum('capexOut'),avgNi=A.length?ni/A.length:0;return{rev,gp,ni,endCash,cx,avgNi}}
+function coVal(c,st,f){if(c.valMan>0)return c.valMan*f;return Math.max((c.paidUp||0)*f,(st.avgNi||0)*(c.valMult||8))}
+function groupEquity(){const f=FX(),cs=CS(),selId=S.co!=='all'?S.co:(S.cos[0]?.id||'mfg'),selIdx=Math.max(0,S.cos.findIndex(c=>c.id===selId)),selCo=S.cos[selIdx],grp=coStats('all');
+const rows=S.cos.map((c,ci)=>{const st=coStats(c.id),val=coVal(c,st,f);return{c,ci,st,val}});
+const totPaid=S.cos.reduce((a,c)=>a+(c.paidUp||0)*f,0),totVal=rows.reduce((a,r)=>a+r.val,0);
+const invMap={};rows.forEach(({c,st,val})=>{const eqT=c.sh.reduce((a,x)=>a+(+x.eq||0),0)||100,dvT=c.sh.reduce((a,x)=>a+(+x.div||0),0)||100;
+c.sh.forEach(sh=>{const k=sh.n.trim()||'Unnamed Investor';if(!invMap[k])invMap[k]={n:k,cap:0,stake:0,ni:0,div:0,ents:[]};const eqR=(+sh.eq||0)/eqT,dvR=(+sh.div||0)/dvT,cap=(c.paidUp||0)*f*eqR,stk=val*eqR,ani=st.ni*dvR,adiv=Math.max(0,st.ni)*(c.divPct/100)*dvR;
+invMap[k].cap+=cap;invMap[k].stake+=stk;invMap[k].ni+=ani;invMap[k].div+=adiv;invMap[k].ents.push(`${c.n} (${(+sh.eq||0).toFixed(1)}%)`)})});
+const invList=Object.values(invMap),selRow=rows[selIdx],selEqTot=selCo.sh.reduce((a,x)=>a+(+x.eq||0),0),selDivTot=selCo.sh.reduce((a,x)=>a+(+x.div||0),0);
+return `<h2>${tr('Group Portfolio Comparison')} (${S.hz}Y, ${cs})</h2>
+<p class="s" style="margin-bottom:8px">Separating principal activities ring-fences Manufacturing assets/risks from Commodity Exchange trading liquidity while consolidating Group profits &amp; investor returns.</p>
+<div class="kp"><div><b>${S.cos.length}</b><span>${tr('Active Group Entities')}</span></div><div><b>${$(grp.rev)}</b><span>${tr('Consolidated Sales')} (${cs})</span></div><div><b class="${grp.ni<0?'neg':''}">${$(grp.ni)}</b><span>${tr('Consolidated Net Profit')} (${cs})</span></div><div><b>${$(totPaid)}</b><span>${tr('Total Paid-up Capital')} (${cs})</span></div><div><b>${$(totVal)}</b><span>${tr('Implied Group Valuation')} (${cs})</span></div></div>
+<div class="sc" style="margin-top:12px"><table><tr><th>${tr('Company Name')}</th><th>${tr('Principal Activity')}</th><th>${tr('Sales')} (${cs})</th><th>${tr('Operating gross profit')} (${cs})</th><th>${tr('Net profit')} (${cs})</th><th>${tr('Cash at end')} (${cs})</th><th>${tr('Paid-up Capital')} (${cs})</th><th>${tr('Valuation')} (${cs})</th><th></th></tr>
+${rows.map(({c,st,val})=>`<tr><td><b>${c.n}</b></td><td style="text-align:left;white-space:normal;min-width:190px">${c.act}</td><td>${$(st.rev)}</td><td>${$(st.gp)}</td><td class="${st.ni<0?'neg':''}">${$(st.ni)}</td><td>${$(st.endCash)}</td><td>${$((c.paidUp||0)*f)}</td><td>${$(val)}</td><td><button class="${S.co===c.id?'on':''}" onclick="S.co='${c.id}';save();render()">${tr(S.co===c.id?'Selected':'Inspect')}</button></td></tr>`).join('')}
+<tr class="b"><td>${tr('Group Consolidated')}</td><td style="text-align:left">${tr('All Entities Combined')}</td><td>${$(grp.rev)}</td><td>${$(grp.gp)}</td><td class="${grp.ni<0?'neg':''}">${$(grp.ni)}</td><td>${$(grp.endCash)}</td><td>${$(totPaid)}</td><td>${$(totVal)}</td><td><button class="${S.co==='all'?'on':''}" onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button></td></tr></table></div>
+<h2>${tr('Group Companies & Principal Activities')}</h2>
+<div class="sc"><table><tr><th>${tr('Company Name')}</th><th>${tr('Principal Activity')}</th><th>${tr('Paid-up Capital')} (${cs})</th><th>Val. Mult (x NI)</th><th>Manual Val. (${cs})</th><th>${tr('Dividend Policy (%)')}</th><th></th></tr>
+${S.cos.map((c,ci)=>`<tr><td><input class="nm" value="${c.n}" onchange="coEd(${ci},'n',this.value)"></td><td><input class="nm" style="width:240px" value="${c.act}" onchange="coEd(${ci},'act',this.value)"></td><td><input type="number" step="any" value="${Math.round((c.paidUp||0)*f)}" onchange="coEd(${ci},'paidUp',this.value)"></td><td><input type="number" step="0.5" value="${c.valMult||8}" onchange="coEd(${ci},'valMult',this.value)"></td><td><input type="number" step="any" value="${Math.round((c.valMan||0)*f)}" onchange="coEd(${ci},'valMan',this.value)"></td><td><input type="number" step="1" value="${c.divPct??30}" onchange="coEd(${ci},'divPct',this.value)"></td><td>${S.cos.length>1?`<button style="color:var(--rd);border-color:var(--rd)" onclick="remCo(${ci})">${tr('Remove')}</button>`:''}</td></tr>`).join('')}</table></div>
+<p><button onclick="addCo()">+ ${tr('Add Company')}</button></p>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 8px"><h2 style="margin:0">${tr('Company & Equity Structuring')}: ${selCo.n}</h2><label style="display:inline-flex;align-items:center;gap:6px">${tr('Entity')} <select onchange="S.co=this.value;save();render()">${S.cos.map(c=>`<option value="${c.id}" ${c.id===selCo.id?'selected':''}>${c.n}</option>`).join('')}</select></label></div>
+<div class="al ${Math.abs(selEqTot-100)>0.1||Math.abs(selDivTot-100)>0.1?'bad':'ok'}">Equity allocation total: <b>${selEqTot.toFixed(1)}%</b> • Dividend rights total: <b>${selDivTot.toFixed(1)}%</b> • Implied Entity Valuation: <b>${cs} ${$(selRow.val)}</b> (${selCo.valMan>0?'Manual override':`${selCo.valMult}x Avg Annual Net Profit`}). ${Math.abs(selEqTot-100)>0.1||Math.abs(selDivTot-100)>0.1?'Click Auto-balance to normalize totals to 100%.':'Cap table balanced at 100%.'}</div>
+<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>${tr('Share Class / Role')}</th><th>${tr('Equity %')}</th><th>${tr('Dividend %')}</th><th>${tr('Capital Invested')} (${cs})</th><th>${tr('Attributable Profit')} (${cs})</th><th>${tr('Projected Dividends')} (${cs})</th><th>${tr('Stake Value')} (${cs})</th><th>${tr('ROI Multiple')}</th><th></th></tr>
+${selCo.sh.map((sh,si)=>{const cap=(selCo.paidUp||0)*f*(+sh.eq||0)/100,niSh=selRow.st.ni*(+sh.div||0)/100,divSh=Math.max(0,selRow.st.ni)*(selCo.divPct/100)*(+sh.div||0)/100,stk=selRow.val*(+sh.eq||0)/100,mult=cap>0?(stk+divSh)/cap:0;
+return `<tr><td><input class="nm" value="${sh.n}" onchange="shEd(${selIdx},${si},'n',this.value)"></td><td><input class="un" value="${sh.cls}" onchange="shEd(${selIdx},${si},'cls',this.value)"></td><td><input type="number" step="0.5" value="${sh.eq}" onchange="shEd(${selIdx},${si},'eq',this.value)"></td><td><input type="number" step="0.5" value="${sh.div}" onchange="shEd(${selIdx},${si},'div',this.value)"></td><td>${$(cap)}</td><td class="${niSh<0?'neg':''}">${$(niSh)}</td><td>${$(divSh)}</td><td>${$(stk)}</td><td><b>${mult.toFixed(2)}x</b></td><td>${selCo.sh.length>1?`<button style="color:var(--rd);border-color:var(--rd)" onclick="S.cos[${selIdx}].sh.splice(${si},1);save();render()">${tr('Remove')}</button>`:''}</td></tr>`}).join('')}</table></div>
+<p style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="addSh(${selIdx})">+ ${tr('Add Shareholder')}</button><button onclick="normSh(${selIdx})">${tr('Auto-balance to 100%')}</button></p>
+<div class="g2" style="margin-top:14px">${pie(selCo.sh.map(x=>({n:x.n,v:+x.eq||0})),`${selCo.n} — ${tr('Equity %')}`)}
+<div class="box"><b>Entity Structuring Notes</b><p class="s" style="margin:6px 0">${selCo.act}</p><textarea style="width:100%;min-height:92px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px;box-sizing:border-box" onchange="coEd(${selIdx},'notes',this.value)">${selCo.notes||''}</textarea><p class="s" style="margin-top:8px"><b>Recommended Group Structure:</b> Hold IP &amp; equity in a Malaysia–China SPV/HoldCo; ring-fence <b>Nansha Manufacturing JV</b> (heavy capex, processing plant, long inventory cycle) separately from the <b>Commodity Exchange Centre (Trading Arm)</b> (asset-light, rapid spot cash cycle), with investor-class dividend waterfalls &amp; management ESOP vesting.</p></div></div>
+<h2>${tr('Consolidated Investor Roll-Up Across All Group Entities')} (${cs})</h2>
+<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>${tr('Entities Held')}</th><th>${tr('Capital Invested')} (${cs})</th><th>${tr('Attributable Profit')} (${cs})</th><th>${tr('Projected Dividends')} (${cs})</th><th>${tr('Stake Value')} (${cs})</th><th>${tr('ROI Multiple')}</th></tr>
+${invList.map(iv=>`<tr><td><b>${iv.n}</b></td><td style="text-align:left;white-space:normal">${iv.ents.join(' • ')}</td><td>${$(iv.cap)}</td><td class="${iv.ni<0?'neg':''}">${$(iv.ni)}</td><td>${$(iv.div)}</td><td>${$(iv.stake)}</td><td><b>${(iv.cap>0?(iv.stake+iv.div)/iv.cap:0).toFixed(2)}x</b></td></tr>`).join('')}</table></div>`}
+function render(){if(S.tab>=10||S.tab<0)S.tab=0;const y=scrollY,vv=[overview,()=>plp()+stat(plRows(),1),()=>cfp()+stat(cfRows(),1,cfStatExtra()),()=>stat(getBS(),0)+bchk(),()=>inputs()+pricing(),mix,risk,act,china,groupEquity][S.tab]();
 const xlIcon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 11v8" stroke="var(--ac)"/></svg>`;
 const ppIcon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M8 12V9M12 12V8M16 12v-2" stroke="var(--rd)"/></svg>`;
-document.getElementById('app').innerHTML=`<div class="top"><div class="top-head"><div><h1>Malaysia-China Nansha Cooperation</h1><p class="s">${S.hz}-year plan from ${S.g.start.slice(0,4)}: profit, cash, risk and product mix (${CS()})</p></div><div class="exp-bar"><button class="icon-btn" onclick="xl()" title="Export to Excel (.xlsx)" aria-label="Export to Excel">${xlIcon}</button><button class="icon-btn" onclick="pp()" title="Export to PowerPoint / Canva (.pptx)" aria-label="Export to PowerPoint / Canva">${ppIcon}</button></div></div><div class="seg" role="group" aria-label="Window"><button class="${S.hz==5?'on':''}" onclick="S.hz=5;save();render()">5-year plan and forecast</button><button class="${S.hz==10?'on':''}" onclick="S.hz=10;save();render()">10-year forecast</button><select aria-label="Currency" onchange="S.ccy=this.value;save();render()">${Object.keys(S.rates).map(k=>`<option value="${k}" ${k==S.ccy?'selected':''}>${k=='MYR'?'RM (MYR)':k=='CNY'?'RMB (CNY)':k}</option>`).join('')}</select><span id="xm" class="s"></span></div></div><div style="margin:16px 0 6px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Financial Projection</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[0,1,2,3].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${T[i]}</button>`).join('')}</div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Assumptions / Input</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[4,5,6].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${T[i]}</button>`).join('')}<button class="${S.scn=='opt'?'on':''}" style="margin-left:auto" onclick="S.scn='opt';save();render()">Applied mix</button></div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Actual vs Plan</div><div class="tabs" style="margin:0;border-bottom:1px solid var(--ln);padding-bottom:10px">${[7,8].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${T[i]}</button>`).join('')}<button class="${S.scn=='cur'?'on':''}" style="margin-left:auto" onclick="S.scn='cur';save();render()">Current plan</button></div></div>${vv}`;scrollTo(0,y)}
+document.getElementById('app').innerHTML=`<div class="top"><div class="top-head"><div><h1>${tr('Malaysia-China Nansha Cooperation')}</h1><p class="s">${S.hz}-year plan from ${S.g.start.slice(0,4)} • ${coName(S.co)} (${CS()})</p></div><div class="exp-bar"><button class="icon-btn" onclick="xl()" title="${tr('Export to Excel (.xlsx)')}" aria-label="${tr('Export to Excel (.xlsx)')}">${xlIcon}</button><button class="icon-btn" onclick="pp()" title="${tr('Export to PowerPoint / Canva (.pptx)')}" aria-label="${tr('Export to PowerPoint / Canva (.pptx)')}">${ppIcon}</button></div></div><div class="seg" role="group" aria-label="Window"><button class="${S.hz==5?'on':''}" onclick="S.hz=5;save();render()">${tr('5-year plan and forecast')}</button><button class="${S.hz==10?'on':''}" onclick="S.hz=10;save();render()">${tr('10-year forecast')}</button><select aria-label="Currency" onchange="S.ccy=this.value;save();render()">${Object.keys(S.rates).map(k=>`<option value="${k}" ${k==S.ccy?'selected':''}>${k=='MYR'?'RM (MYR)':k=='CNY'?'RMB (CNY)':k}</option>`).join('')}</select><select aria-label="Language" onchange="S.lang=this.value;save();render()"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="zh" ${S.lang==='zh'?'selected':''}>简体中文</option><option value="ms" ${S.lang==='ms'?'selected':''}>Bahasa Malaysia</option></select><span id="xm" class="s"></span></div><div style="padding-top:2px"><div style="font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Principal Activity / Company')}</div><div class="seg"><button class="${S.co==='all'?'on':''}" onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button>${S.cos.map(c=>`<button class="${S.co===c.id?'on':''}" onclick="S.co='${c.id}';save();render()" title="${c.act}">${c.n}</button>`).join('')}<button class="${S.tab==9?'on':''}" onclick="S.tab=9;save();render()">+ ${tr('Group & Equity')}</button></div></div></div><div style="margin:14px 0 6px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Financial Projection')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[0,1,2,3,9].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}</div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Assumptions / Input')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[4,5,6].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='opt'?'on':''}" style="margin-left:auto" onclick="S.scn='opt';save();render()">${tr('Applied mix')}</button></div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Actual vs Plan')}</div><div class="tabs" style="margin:0;border-bottom:1px solid var(--ln);padding-bottom:10px">${[7,8].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='cur'?'on':''}" style="margin-left:auto" onclick="S.scn='cur';save();render()">${tr('Current plan')}</button></div></div>${vv}`;scrollTo(0,y)}
 function cnc(){const P=S.p,g=S.g,c=S.cn,u=S.scn=='opt'&&S.mu&&S.mu.length==P.length?S.mu:P.map(p=>p.units),sm=sim(),w=P.map((p,i)=>u[i]*(p.kg||0)*p.exp/100),W=w.reduce((a,b)=>a+b,0);if(!W)return null;
 const pl=f=>P.map((p,i)=>{const ct=c.t*f*w[i]/W,tot=p.exp?ct/(p.exp/100):0,un=tot*1000/(p.kg||1);return{n:p.n,ct,tot,un,fl:un*p.flesh/1000,hr:un*p.hrs,rev:un*pe(p),pf:un*cmu(p)}});
 const R=[c.r/100,1].map((f,y)=>{const r=pl(f),s=k=>r.reduce((a,b)=>a+b[k],0),fr=s('fl')/(c.y/100),cp=g.cap*Math.pow(1+g.cg/100,y);return{r,ct:s('ct'),tot:s('tot'),fl:s('fl'),fr,fb:fr/sm.f10,hr:s('hr')/12,cp,mu:s('hr')/12/cp,rev:s('rev')*FX(),pf:s('pf')*FX(),sh:fr/c.sup[y]}});
@@ -181,27 +616,31 @@ d.forEach((x,i)=>{const f=Math.max(0,x.v)/T;if(f<=0)return;const b=a+f*2*Math.PI
 return s+`</svg><div class="lg" style="flex-direction:column;gap:4px">${d.map((x,i)=>`<span><i style="background:${C[i%10]}"></i>${x.n}: ${(Math.max(0,x.v)/T*100).toFixed(0)}%</span>`).join('')}</div></div></div>`}
 const oxr=()=>S.g.ox.map((o,i)=>({l:o.n,k:'x'+i,sg:-1}));
 const cfxr=()=>(S.g.cfx||[]).map((c,i)=>({l:c.n,k:'cf'+i,c:1}));
-const plRows=()=>[{h:'Profit and loss ('+CS()+')'},{l:'Total operating revenue (Sales)',k:'rev',b:1},{l:'Total operating cost (COGS)',k:'cogs',sg:-1,c:1},{l:'Operating gross profit',k:'gp',b:1},{l:'Comprehensive gross margin (%)',f:m=>m.rev?m.gp/m.rev*100:0,ft:cs=>{const r=cs.reduce((a,b)=>a+b.rev,0),g=cs.reduce((a,b)=>a+b.gp,0);return r?g/r*100:0},pct:1},{l:'Selling and delivery',k:'sell',sg:-1},...(S.useThreeExp?[{l:'Three expenses & interest (SG&A + Finance)',k:'txp',sg:-1}]:[]),{h:'Operating expenses'},...oxr(),{l:'Total operating expenses',k:'fix',sg:-1,b:1},{l:'Depreciation',k:'dep',sg:-1},{l:'Operating profit (EBIT)',k:'ebit',b:1,c:1},{l:'Loan interest',k:'int',sg:-1},{l:'Corporate income tax (Nansha '+S.g.tx+'%)',k:'tax',sg:-1},{l:'Net profit attributable to parent',k:'ni',b:1,c:1}];
-const cfRows=()=>[{h:'Cash flow ('+CS()+')'},{l:'Net profit',k:'ni'},{l:'Add back depreciation',k:'dep'},{l:'Change in working capital',k:'wc',c:1},{l:'Operating cash flow',k:'cfo',b:1,c:1},{l:'Capital expenditure',k:'cx',c:1},{l:'Loan repayment',k:'rp',c:1},...cfxr(),{l:'Net cash movement',f:m=>m.cfo+m.rp+m.cx+(S.g.cfx||[]).reduce((a,_,i)=>a+(m['cf'+i]||0),0),b:1,c:1},{h:'Operating expenses paid in cash (already inside profit)'},...oxr()];
-function plp(){const g=S.g,f=FX(),cs=CS(),Y=YL(),teOn=S.useThreeExp,rev1=(model(S.scn)[0]?.rev)||0;return `<h2>Operating expense items (amounts in ${cs} a month)</h2><p class="s" style="margin-bottom:8px">Enter a fixed monthly amount, a % of sales, or both. Items with % of sales scale automatically with revenue.</p><div class="sc"><table><tr><th>Item</th><th>Amount a month (${cs})</th><th>% of sales</th><th>Inflation (% a year)</th><th></th></tr>${g.ox.map((o,i)=>`<tr><td><input class="nm" value="${o.n}" onchange="ox(${i},'n',this.value)"></td><td><input type="number" step="any" value="${+(o.amt*f).toFixed(2)}" onchange="ox(${i},'amt',this.value)"></td><td><input type="number" step="0.1" value="${o.pct||0}" onchange="ox(${i},'pct',this.value)"></td><td><input type="number" step="0.5" value="${o.inf}" onchange="ox(${i},'inf',this.value)"></td><td><button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.ox.splice(${i},1);save();render()">Remove</button></td></tr>`).join('')}</table></div><p style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="S.g.ox.push({n:'New expense',amt:0,pct:0,inf:3});save();render()">Add expense item</button>${g.ox.length?`<button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.ox.pop();save();render()">Remove expense item</button>`:''}</p><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0 6px"><h2 style="margin:0">Three Expenses and Interest* (% of revenue by year)</h2><button class="${teOn?'on':''}" onclick="S.useThreeExp=!S.useThreeExp;save();render()">Three Expenses %: ${teOn?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">${teOn?'ON — adds aggregate SG&A & Finance % on top of operating expenses above.':'OFF — uses your itemized operating expenses, selling & delivery %, and loan interest below (toggle ON to factor in 14% → 13% → 12% → 11.5% → 11% instead or alongside).'}</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr));${teOn?'':'opacity:.48'}">${Y.map((l,i)=>`<label>${l} (%)<input type="number" step="0.1" ${teOn?'':'disabled'} value="${g.threeExpPct?g.threeExpPct[i]??11:11}" onchange="gtxp(${i},this.value)"></label>`).join('')}</div><div class="fg">${sl('Depreciation rate (% a year on asset cost)','dr',0,30,1)}${sl('Materials and other cost inflation (% a year)','ci',0,12,.5)}${sl('Selling price rise (% a year)','pi',0,10,.5)}${sl('Corporate income tax rate (%)','tx',0,40,1)}${sl('Selling and delivery (% of sales)','sp',0,15,.5)}</div>`+pie(g.ox.map(o=>({n:o.n,v:(o.amt+rev1*((o.pct||0)/100))*f})),`Operating expense structure (Month 1, ${cs})`)}
-function cfp(){const g=S.g,P=S.p,f=FX(),cs=CS(),rr=rmbRate(),cfx=g.cfx||[],M0=model(S.scn),y1Rev=ann(M0)[0]?.rev||0;
+const plRows=()=>[{h:tr('Profit and loss')+' ('+CS()+')'},{l:tr('Total operating revenue (Sales)'),k:'rev',b:1},{l:tr('Total operating cost (COGS)'),k:'cogs',sg:-1,c:1},{l:tr('Operating gross profit'),k:'gp',b:1},{l:tr('Comprehensive gross margin (%)'),f:m=>m.rev?m.gp/m.rev*100:0,ft:cs=>{const r=cs.reduce((a,b)=>a+b.rev,0),g=cs.reduce((a,b)=>a+b.gp,0);return r?g/r*100:0},pct:1},{l:tr('Selling and delivery'),k:'sell',sg:-1},...(S.useThreeExp?[{l:tr('Three expenses & interest (SG&A + Finance)'),k:'txp',sg:-1}]:[]),{h:tr('Operating expenses')},...oxr(),{l:tr('Total operating expenses'),k:'fix',sg:-1,b:1},{l:tr('Depreciation'),k:'dep',sg:-1},{l:tr('Operating profit (EBIT)'),k:'ebit',b:1,c:1},{l:tr('Loan interest'),k:'int',sg:-1},{l:`Corporate income tax (Nansha ${S.g.tx}%)`,k:'tax',sg:-1},{l:tr('Net profit attributable to parent'),k:'ni',b:1,c:1}];
+const cfRows=m=>{const md=m||S.cfMode||'direct';if(md==='direct')return [{h:tr('Cash Flow Statement — Direct Waterfall')+' ('+CS()+')'},{h:tr('Additive Items (+)')},{l:tr('a. Cash — opening balance'),k:'cashOpen',t:'f'},{l:tr('b. Investment / funding inflows'),k:'cfFin'},{l:tr('c. Collection from sales (AR days)'),k:'collSales'},{l:tr('d. Asset disposal & other inflows'),k:'cfOtherIn'},{l:tr('Total Cash Available'),k:'totAvail',ft:cs=>cs[0].cashOpen+cs.reduce((a,b)=>a+b.totCashIn,0),b:1},{h:tr('Subtractive Items (-)')},{l:tr('a. Expenses & purchases paid (AP / Inv days)'),k:'expPaid',sg:-1},{l:tr('b. Capital expenditure (Capex)'),k:'capexOut',sg:-1},{l:tr('c. Corporate income tax paid'),k:'taxPaid',sg:-1},{l:tr('d. Loan interest & principal repayment'),k:'debtOut',sg:-1},{l:tr('e. Miscellaneous outflows'),k:'miscOut',sg:-1},{l:tr('Net cash inflow / (outflow)'),k:'netCash',b:1,c:1},{l:tr('Balance as of period end'),k:'cashClose',t:'l',b:1,c:1},...((S.g.cfx||[]).length?[{h:'Custom cash flow items (included in waterfall)'},...cfxr()]:[])];
+return [{h:tr('Cash flow')+' ('+CS()+')'},{l:tr('Net profit'),k:'ni'},{l:tr('Add back depreciation'),k:'dep'},{l:tr('Change in working capital'),k:'wc',c:1},{l:tr('Operating cash flow'),k:'cfo',b:1,c:1},{l:tr('Capital expenditure'),k:'cx',c:1},{l:tr('Loan repayment'),k:'rp',c:1},...cfxr(),{l:tr('Net cash movement'),f:m=>m.cfo+m.rp+m.cx+(S.g.cfx||[]).reduce((a,_,i)=>a+(m['cf'+i]||0),0),b:1,c:1},{h:'Operating expenses paid in cash (already inside profit)'},...oxr()]};
+const cfStatExtra=()=>{const g=S.g,md=S.cfMode||'direct';return `<div class="seg" role="group" aria-label="Cash flow format"><button class="${md==='direct'?'on':''}" onclick="S.cfMode='direct';save();render()">${tr('Direct Waterfall (Working Capital)')}</button><button class="${md==='indirect'?'on':''}" onclick="S.cfMode='indirect';save();render()">${tr('Indirect (GAAP Operating / Financing)')}</button></div><label style="display:inline-flex;align-items:center;gap:4px">AR ${tr('days')}<input style="width:62px" type="number" step="1" value="${g.ard}" onchange="gp('ard',this.value)"></label><label style="display:inline-flex;align-items:center;gap:4px">AP ${tr('days')}<input style="width:62px" type="number" step="1" value="${g.apd}" onchange="gp('apd',this.value)"></label><label style="display:inline-flex;align-items:center;gap:4px">Inv ${tr('days')}<input style="width:62px" type="number" step="1" value="${g.invd}" onchange="gp('invd',this.value)"></label><button type="button" onclick="if(!S.g.cfx)S.g.cfx=[];S.g.cfx.push({n:'Investment / Equity Injection',amt:1000000,freq:'once',cat:'eq',co:S.co==='all'?'shared':S.co});save();render()">+ ${tr('Add investment / funding')}</button>`};
+function plp(){const g=S.g,f=FX(),cs=CS(),Y=YL(),teOn=S.useThreeExp,rev1=(model(S.scn)[0]?.rev)||0,shW=S.co==='all'?1:(coWeights()[S.co]||0),coOpts=cur=>`<option value="shared" ${cur==='shared'?'selected':''}>${tr('Shared (Pro-rata)')}</option>`+S.cos.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${c.n}</option>`).join('');
+return `<h2>${tr('Operating expense items')} (${cs} / ${tr('Monthly')})</h2><p class="s" style="margin-bottom:8px">Enter a fixed monthly amount, a % of sales, or both, and assign to Group Shared (pro-rata by entity sales) or a specific company. Showing active entity: <b>${coName(S.co)}</b>.</p><div class="sc"><table><tr><th>Item</th><th>${tr('Entity')}</th><th>Amount a month (${cs})</th><th>% of sales</th><th>Inflation (% a year)</th><th></th></tr>${g.ox.map((o,i)=>{const oco=o.co||'shared';return `<tr><td><input class="nm" value="${o.n}" onchange="ox(${i},'n',this.value)"></td><td><select onchange="ox(${i},'co',this.value)">${coOpts(oco)}</select></td><td><input type="number" step="any" value="${+(o.amt*f).toFixed(2)}" onchange="ox(${i},'amt',this.value)"></td><td><input type="number" step="0.1" value="${o.pct||0}" onchange="ox(${i},'pct',this.value)"></td><td><input type="number" step="0.5" value="${o.inf}" onchange="ox(${i},'inf',this.value)"></td><td><button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.ox.splice(${i},1);save();render()">${tr('Remove')}</button></td></tr>`}).join('')}</table></div><p style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="S.g.ox.push({n:'New expense',amt:0,pct:0,inf:3,co:S.co==='all'?'shared':S.co});save();render()">${tr('Add expense item')}</button>${g.ox.length?`<button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.ox.pop();save();render()">${tr('Remove expense item')}</button>`:''}</p><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0 6px"><h2 style="margin:0">Three Expenses and Interest* (% of revenue by year)</h2><button class="${teOn?'on':''}" onclick="S.useThreeExp=!S.useThreeExp;save();render()">Three Expenses %: ${teOn?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">${teOn?'ON — adds aggregate SG&A & Finance % on top of operating expenses above.':'OFF — uses your itemized operating expenses, selling & delivery %, and loan interest below (toggle ON to factor in 14% → 13% → 12% → 11.5% → 11% instead or alongside).'}</p><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr));${teOn?'':'opacity:.48'}">${Y.map((l,i)=>`<label>${l} (%)<input type="number" step="0.1" ${teOn?'':'disabled'} value="${g.threeExpPct?g.threeExpPct[i]??11:11}" onchange="gtxp(${i},this.value)"></label>`).join('')}</div><div class="fg">${sl('Depreciation rate (% a year on asset cost)','dr',0,30,1)}${sl('Materials and other cost inflation (% a year)','ci',0,12,.5)}${sl('Selling price rise (% a year)','pi',0,10,.5)}${sl('Corporate income tax rate (%)','tx',0,40,1)}${sl('Selling and delivery (% of sales)','sp',0,15,.5)}</div>`+pie(g.ox.map(o=>{const oco=o.co||'shared',ofac=S.co==='all'?1:(oco===S.co?1:(oco==='shared'?shW:0));return{n:o.n,v:(o.amt*ofac+rev1*((o.pct||0)/100))*f}}),`Operating expense structure (Month 1, ${cs})`)}
+function cfp(){const g=S.g,P=S.p.filter(p=>S.co==='all'||(p.co||S.cos[0]?.id||'mfg')===S.co),f=FX(),cs=CS(),rr=rmbRate(),cfx=g.cfx||[],M0=model(S.scn),y1Rev=ann(M0)[0]?.rev||0;
 const baseCapRev=P.reduce((a,p)=>a+pe(p)*p.units,0),baseCapCogs=P.reduce((a,p)=>a+ucost(p)*p.units,0),tgtRev=g.tgtRev!=null?g.tgtRev:(y1Rev||baseCapRev);
 const scaleCap=baseCapRev>0?tgtRev/baseCapRev:0,cogsRatio=baseCapRev>0?baseCapCogs/baseCapRev:0.7,revMo=tgtRev/12,cogsMo=revMo*cogsRatio;
 const arNeed=revMo*(g.ard/30),invNeed=cogsMo*(g.invd/30),apOffset=cogsMo*(g.apd/30),wcNeed=arNeed+invNeed-apOffset,ccc=g.ard+g.invd-g.apd;
-const tePct1=S.useThreeExp?(g.threeExpPct&&g.threeExpPct[0]!==undefined?g.threeExpPct[0]:14):0,o1=g.ox.reduce((a,o)=>a+o.amt+revMo*((o.pct||0)/100),0)+revMo*(tePct1/100),pre=g.pre*o1,bf=g.buf*o1;
-const expUnit=g.expCap!=null?g.expCap:g.capex,expNeed=Math.max(0,scaleCap-1)*expUnit,capexNeed=g.capex+expNeed,need=capexNeed+pre+wcNeed+bf,gap=need-g.cash0;
+const sh=S.co==='all'?1:(coWeights()[S.co]||0);
+const tePct1=S.useThreeExp?(g.threeExpPct&&g.threeExpPct[0]!==undefined?g.threeExpPct[0]:14):0,o1=g.ox.reduce((a,o)=>{const oco=o.co||'shared',ofac=S.co==='all'?1:(oco===S.co?1:(oco==='shared'?sh:0));return a+o.amt*ofac+revMo*((o.pct||0)/100)},0)+revMo*(tePct1/100),pre=g.pre*o1,bf=g.buf*o1;
+const expUnit=g.expCap!=null?g.expCap:g.capex*sh,expNeed=Math.max(0,scaleCap-1)*expUnit,capexNeed=g.capex*sh+expNeed,need=capexNeed+pre+wcNeed+bf,gap=need-g.cash0*sh;
 const segs=[{k:'bakery',n:'Durian Bakery (Mooncake / Layer Cake & Pizza)',re:/mooncake|cake|pizza/i,mkt:S.mkt.bakery},{k:'ice',n:'Ice Cream Market (Durian <1% niche)',re:/ice/i,mkt:S.mkt.ice,niche:S.mkt.iceNiche},{k:'paste',n:'Durian Paste & Puree',re:/puree|paste|filling/i,mkt:S.mkt.paste},{k:'whole',n:'Whole Fruit Durian & Pulp',re:/./,mkt:S.mkt.whole}];
 const segRev={bakery:0,ice:0,paste:0,whole:0};P.forEach(p=>{const v=pe(p)*p.units*scaleCap*f;const sg=segs.find(s=>s.re.test(p.n));segRev[sg.k]+=v});
 const fleshT=P.reduce((a,p)=>a+(p.units*scaleCap*(p.flesh||0))/1000,0),yieldPct=(S.cn.y||40)/100,wholeT=fleshT/yieldPct,bufT=wholeT/0.9,nat1=S.cn.sup[0]||415000,nat2=S.cn.sup[1]||485000,pctNat1=wholeT/nat1*100,pctNat2=wholeT/nat2*100,vsExp=fleshT/12321;
-const maxSl=Math.max(Math.round(baseCapRev*f*2.5),Math.ceil(tgtRev*f*1.2),1000),stepSl=Math.max(1,Math.round(maxSl/200));
-return `<h2>Cash needed for target revenue (auto-calculated in ${cs})</h2>
+const maxSl=Math.max(Math.round(baseCapRev*f*2.5),Math.ceil(tgtRev*f*1.2),1000),stepSl=Math.max(1,Math.round(maxSl/200)),coOpts=cur=>`<option value="shared" ${cur==='shared'?'selected':''}>${tr('Shared (Pro-rata)')}</option>`+S.cos.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${c.n}</option>`).join('');
+return `<h2>Cash needed for target revenue (auto-calculated in ${cs} — ${coName(S.co)})</h2>
 <p class="s" style="margin-bottom:10px">Enter or slide your target annual revenue to auto-calculate required working capital, capacity expansion, and cash needed — checked against factory capacity, China market segment opportunity, and Malaysia's national durian supply.</p>
 <div class="fg"><label>Target annual revenue (${cs})<input type="number" step="any" value="${Math.round(tgtRev*f)}" onchange="S.g.tgtRev=+this.value/FX();save();render()"><input type="range" min="0" max="${maxSl}" step="${stepSl}" value="${Math.round(tgtRev*f)}" oninput="this.previousElementSibling.value=this.value" onchange="S.g.tgtRev=+this.value/FX();save();render()"></label>
 <label>Expansion capex per +100% capacity (${cs})<input type="number" step="any" value="${Math.round(expUnit*f)}" onchange="S.g.expCap=+this.value/FX();save();render()"></label>
 ${slC('Base set-up capex','capex',0,2000000,10000)}${sl('Pre-opening months of expenses','pre',0,12,1)}${sl('Safety buffer (months of expenses)','buf',0,12,1)}${slC('Cash available now','cash0',0,3000000,10000)}${sl('Customer payment days','ard',0,120,5)}${sl('Inventory days (of cost)','invd',0,90,5)}${sl('Farmer payment days','apd',0,60,1)}</div>
 <p style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[25,50,100,150,200].map(pc=>`<button type="button" class="${Math.abs(scaleCap*100-pc)<0.5?'on':''}" onclick="S.g.tgtRev=${baseCapRev*pc/100};save();render()">${pc}% Capacity</button>`).join('')}<button type="button" onclick="S.g.tgtRev=null;save();render()">Sync to Year 1 plan</button></p>
 <div class="kp"><div><b>${$(need*f)}</b><span>Total cash needed (${cs})</span></div><div><b>${$(wcNeed*f)}</b><span>Working capital (${ccc}d cycle)</span></div><div><b>${$(capexNeed*f)}</b><span>Set-up & expansion capex (${cs})</span></div><div><b>${$((pre+bf)*f)}</b><span>Pre-opening + buffer (${cs})</span></div><div><b class="${gap>0?'neg':'pos'}">${$(Math.abs(gap)*f)}</b><span>${gap>0?'Funding shortfall':'Cash cushion'} (${cs})</span></div></div>
-<div class="al ${gap>0?'bad':'ok'}">${gap>0?`To achieve ${cs} ${$(tgtRev*f)} annual revenue (${(scaleCap*100).toFixed(0)}% of capacity), you need ${cs} ${$(need*f)} total cash — a funding shortfall of ${cs} ${$(gap*f)} beyond your ${cs} ${$(g.cash0*f)} cash available.`:`Funded for ${cs} ${$(tgtRev*f)} annual revenue (${(scaleCap*100).toFixed(0)}% of capacity), with a ${cs} ${$(-gap*f)} cushion.`} Working capital breakdown: Receivables ${cs} ${$(arNeed*f)} + Inventory ${cs} ${$(invNeed*f)} - Payables ${cs} ${$(apOffset*f)} = ${cs} ${$(wcNeed*f)}.</div>
+<div class="al ${gap>0?'bad':'ok'}">${gap>0?`To achieve ${cs} ${$(tgtRev*f)} annual revenue (${(scaleCap*100).toFixed(0)}% of capacity), you need ${cs} ${$(need*f)} total cash — a funding shortfall of ${cs} ${$(gap*f)} beyond your ${cs} ${$(g.cash0*sh*f)} cash available.`:`Funded for ${cs} ${$(tgtRev*f)} annual revenue (${(scaleCap*100).toFixed(0)}% of capacity), with a ${cs} ${$(-gap*f)} cushion.`} Working capital breakdown: Receivables ${cs} ${$(arNeed*f)} + Inventory ${cs} ${$(invNeed*f)} - Payables ${cs} ${$(apOffset*f)} = ${cs} ${$(wcNeed*f)}.</div>
 <div class="al ${scaleCap>1?'':'ok'}">Capacity check: Target revenue is <b>${(scaleCap*100).toFixed(0)}%</b> of your base factory capacity (${cs} ${$(baseCapRev*f)}/year). ${scaleCap>1?`Requires +${((scaleCap-1)*100).toFixed(0)}% additional capacity (estimated expansion capex: ${cs} ${$(expNeed*f)}).`:`Fits within existing factory capacity (${(100-scaleCap*100).toFixed(0)}% headroom).`}</div>
 <h2>1) Targeted market segment opportunity (${cs})</h2>
 <p class="s" style="margin-bottom:8px">China segment market sizes (Durian Paste & Puree 82B RMB, Ice Cream 210B RMB with &lt;1% durian niche, Whole Fruit & Pulp 100B+ RMB, Layer Cake & Pizza 20B RMB) compared against your scaled target sales.</p>
@@ -213,68 +652,165 @@ return `<tr><td>${sg.n}</td><td>${ab(mktCS)} (${$(mktCS)})</td><td>${$(revCS)}</
 <p class="s" style="margin-bottom:8px">Benchmark from "Durian Production data analysis" (${$(nat1)} tonnes in ${YL()[0]||'Year 1'}, ${$(nat2)} tonnes in ${YL()[1]||'Year 2'}, ${S.cn.y||40}% flesh yield, and 12,321 tonnes Malaysia 2023 China pulp/paste export).</p>
 <div class="kp"><div><b>${$(fleshT)} t</b><span>Durian flesh needed/yr</span></div><div><b>${$(wholeT)} t</b><span>Whole fruit needed/yr</span></div><div><b>${pctNat1.toFixed(1)}%</b><span>Of Malaysia ${YL()[0]||'Y1'} crop (${$(nat1)}t)</span></div><div><b>${pctNat2.toFixed(1)}%</b><span>Of Malaysia ${YL()[1]||'Y2'} crop (${$(nat2)}t)</span></div><div><b>${vsExp.toFixed(1)}x</b><span>vs 2023 China export (12,321t)</span></div></div>
 <div class="al ${pctNat1>10?'bad':'ok'}">${pctNat1>10?`High national supply draw: ${$(wholeT)} tonnes whole fruit (${$(bufT)} tonnes with 90% safety buffer) is ${pctNat1.toFixed(1)}% of Malaysia's estimated ${$(nat1)}t Musang King crop. Secure multi-estate contracts or diversify sourcing.`:`Supply feasible: ${$(wholeT)} tonnes whole fruit (${$(bufT)} tonnes with 90% safety buffer) represents ${pctNat1.toFixed(1)}% of Malaysia's ${YL()[0]||'Year 1'} crop and ${pctNat2.toFixed(1)}% of ${YL()[1]||'Year 2'} crop.`}</div>
-<h2>Additional cash flow items (amounts in ${cs})</h2><p class="s" style="margin-bottom:8px">Add or remove custom cash inflows (+) or outflows (-). Each item updates Cash Flow and keeps the Balance Sheet balanced.</p><div class="sc"><table><tr><th>Item</th><th>Amount (${cs})</th><th>Timing</th><th>Category</th><th></th></tr>${cfx.length?cfx.map((c,i)=>`<tr><td><input class="nm" value="${c.n}" onchange="cfxEd(${i},'n',this.value)"></td><td><input type="number" step="any" value="${+(c.amt*f).toFixed(2)}" onchange="cfxEd(${i},'amt',this.value)"></td><td><select onchange="cfxEd(${i},'freq',this.value)"><option value="mo" ${c.freq=='mo'?'selected':''}>Every month</option><option value="yr" ${c.freq=='yr'?'selected':''}>Once a year</option><option value="once" ${c.freq=='once'?'selected':''}>One-off (Month 1)</option></select></td><td><select onchange="cfxEd(${i},'cat',this.value)"><option value="eq" ${c.cat=='eq'?'selected':''}>Financing / Equity</option><option value="fa" ${c.cat=='fa'?'selected':''}>Capex / Asset</option><option value="loan" ${c.cat=='loan'?'selected':''}>Loan</option></select></td><td><button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.cfx.splice(${i},1);save();render()">Remove</button></td></tr>`).join(''):`<tr><td colspan="5" style="text-align:left;color:var(--mu)">No additional cash flow items yet.</td></tr>`}</table></div><p style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="if(!S.g.cfx)S.g.cfx=[];S.g.cfx.push({n:'New cash flow item',amt:0,freq:'mo',cat:'eq'});save();render()">Add cash flow item</button>${cfx.length?`<button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.cfx.pop();save();render()">Remove cash flow item</button>`:''}</p>`}
+<h2>Additional cash flow items (amounts in ${cs})</h2><p class="s" style="margin-bottom:8px">Add or remove custom cash inflows (+) or outflows (-). Each item feeds directly into the Direct Cash Flow Waterfall &amp; keeps the Balance Sheet balanced.</p><div class="sc"><table><tr><th>Item</th><th>${tr('Entity')}</th><th>Amount (${cs})</th><th>Timing</th><th>Category</th><th></th></tr>${cfx.length?cfx.map((c,i)=>`<tr><td><input class="nm" value="${c.n}" onchange="cfxEd(${i},'n',this.value)"></td><td><select onchange="cfxEd(${i},'co',this.value)">${coOpts(c.co||'shared')}</select></td><td><input type="number" step="any" value="${+(c.amt*f).toFixed(2)}" onchange="cfxEd(${i},'amt',this.value)"></td><td><select onchange="cfxEd(${i},'freq',this.value)"><option value="mo" ${c.freq=='mo'?'selected':''}>Every month</option><option value="yr" ${c.freq=='yr'?'selected':''}>Once a year</option><option value="once" ${c.freq=='once'?'selected':''}>One-off (Month 1)</option></select></td><td><select onchange="cfxEd(${i},'cat',this.value)"><option value="eq" ${c.cat=='eq'?'selected':''}>Financing / Equity</option><option value="fa" ${c.cat=='fa'?'selected':''}>Capex / Asset</option><option value="loan" ${c.cat=='loan'?'selected':''}>Loan</option></select></td><td><button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.cfx.splice(${i},1);save();render()">${tr('Remove')}</button></td></tr>`).join(''):`<tr><td colspan="6" style="text-align:left;color:var(--mu)">No additional cash flow items yet.</td></tr>`}</table></div><p style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="if(!S.g.cfx)S.g.cfx=[];S.g.cfx.push({n:'New cash flow item',amt:0,freq:'mo',cat:'eq',co:S.co==='all'?'shared':S.co});save();render()">${tr('Add cash flow item')}</button>${cfx.length?`<button style="color:var(--rd);border-color:var(--rd)" onclick="S.g.cfx.pop();save();render()">${tr('Remove cash flow item')}</button>`:''}</p>`}
 function pricing(){const P=S.p,g=S.g,on=S.usePr,tg=(S.tmg||35)/100,f=FX(),cs=CS(),fmt=(v)=>v.toFixed(Math.abs(v)<10?3:2);let rows='',b0=0,b1=0;P.forEach((p,i)=>{const adj=p.adj||0,lp=prRM(p)*f,e=lp*(1+adj/100),uc=ucost(p)*f,pf=e*(1-g.sp/100)-uc,bk=uc/(1-g.sp/100),sg=uc/(1-g.sp/100-tg),vf=Math.pow(1+adj/100,S.pe);b0+=(lp*(1-g.sp/100)-uc)*(p.units/12);b1+=pf*(p.units/12)*vf;rows+=`<tr><td>${p.n}</td><td>${fmt(lp)}</td><td style="min-width:220px"><div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="adjP(${i},-1)" ${on?'':'disabled'} style="padding:3px 9px;min-width:30px;font-weight:700" aria-label="Decrease price change">-</button><input type="range" min="-30" max="30" step="1" value="${adj}" ${on?'':'disabled'} oninput="document.getElementById('pa_${i}').textContent=this.value+'%'" onchange="S.p[${i}].adj=+this.value;save();render()"><button type="button" onclick="adjP(${i},1)" ${on?'':'disabled'} style="padding:3px 9px;min-width:30px;font-weight:700" aria-label="Increase price change">+</button><span id="pa_${i}" style="min-width:38px;text-align:right;font-variant-numeric:tabular-nums">${adj}%</span></div></td><td>${fmt(e)}</td><td>${fmt(uc)}</td><td class="${pf<0?'neg':''}">${fmt(pf)}</td><td>${e?(pf/e*100).toFixed(0):0}%</td><td>${fmt(bk)}</td><td>${fmt(sg)}</td><td>${((vf-1)*100).toFixed(0)}%</td><td>${e<sg?'Raise towards '+sg.toFixed(1):'Hold or discount'}</td></tr>`});
 return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:30px 0 10px"><h2 style="margin:0">Product Pricing & Elasticity</h2><button class="${on?'on':''}" onclick="S.usePr=!S.usePr;save();render()">Pricing & Elasticity: ${on?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:10px">${on?'Pricing & Elasticity is ON — price adjustments and elasticity are factored into the financial projection.':'Pricing & Elasticity is OFF — numbers in this section are not reflected in the financial projection.'}</p><div style="${on?'':'opacity:.48'}"><p class="s">All pricing and contribution figures below are in ${cs}. Volume reacts to price through your elasticity.</p><div class="fg"><label>Target margin (%)<input type="number" value="${S.tmg}" ${on?'':'disabled'} onchange="S.tmg=+this.value;save();render()"></label><label>Price elasticity of demand (-1 means 1% higher price loses 1% of units)<input type="number" step="0.1" value="${S.pe}" ${on?'':'disabled'} onchange="S.pe=+this.value;save();render()"></label></div><div class="sc"><table><tr><th>Product</th><th>List price (${cs})</th><th>Price change</th><th>New price (${cs})</th><th>Unit cost (${cs})</th><th>Profit per unit (${cs})</th><th>Margin</th><th>Breakeven price (${cs})</th><th>Suggested price (${cs})</th><th>Volume effect</th><th>Advice</th></tr>${rows}</table></div><div class="kp"><div><b>${$(b0)}</b><span>Monthly contribution at list prices (${cs})</span></div><div><b>${$(b1)}</b><span>At the new prices (${cs})</span></div><div><b class="${b1>=b0?'pos':'neg'}">${$(b1-b0)}</b><span>Change a month (${cs})</span></div></div><div class="box"><b>Advice</b><ul style="margin:6px 0 0;padding-left:18px"><li>The suggested price is the lowest price that earns your target margin after selling costs. Never price below the breakeven price.</li><li>During the 2026 to 2030 supply glut, hold prices on commodity products such as puree and ice cream and win on volume and grade.</li><li>Gift products such as mooncake and paste are less price-sensitive, so raise those first and test with a small slider move.</li><li>Check the volume effect: a price rise only helps if the profit change above stays positive.</li></ul></div></div>`}
 const rowsOf=(c,rs)=>rs.filter(r=>!r.h).map(r=>[r.l,...c.map(m=>r.f?r.f(m):m[r.k]*(r.sg||1))]);
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function ensureLib(check,urls){for(const u of urls){if(check())return true;try{await loadScript(u)}catch(e){}}return check()}
 async function dl(n,d){const m=document.getElementById('xm'),k=window.claude?await claude.use('downloads'):null;if(!k){const u=URL.createObjectURL(d instanceof Blob?d:new Blob([d])),l=document.createElement('a');l.href=u;l.download=n;l.style.display='none';document.body.appendChild(l);l.click();setTimeout(()=>{l.remove();URL.revokeObjectURL(u)},4000);if(m)m.textContent='Saved '+n;return}try{await k.save({filename:n,data:d});if(m)m.textContent='Saved '+n}catch(e){if(m)m.textContent=e&&e.code=='declined'?'Download cancelled.':'Could not save: '+(e&&e.message||e)}}
-async function xl(){const xm=document.getElementById('xm');if(xm)xm.textContent='Generating Excel...';if(!await ensureLib(()=>typeof XLSX!=='undefined',['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'])){if(xm)xm.textContent='Excel library did not load.';return}const M=sc(),A=ann(M),Y=YL(),s=sim(),x=cnc(),wb=XLSX.utils.book_new(),add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n),st=(rs,t)=>{const metaList=rs.filter(z=>!z.h);return [[CS(),...Y,...(t?['Total']:[])],...rowsOf(A,rs).map((r,idx)=>{const meta=metaList[idx]||{},vals=r.slice(1),tot=meta.ft?meta.ft(A):meta.t==='l'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0),fv=v=>meta.pct?+(v.toFixed(2)):v;return t?[r[0],...vals.map(fv),fv(tot)]:[r[0],...vals.map(fv)]})]};
-add('P&L',st(plRows(),1));add('Cash flow',st(cfRows(),1));add('Balance sheet',st(BS,0));
-add('Risk',[['Year','Plan sales','Sales P10','Sales P50','Sales P90','Plan profit','Profit P10','Profit P50','Profit P90','Chance of loss'],...Y.map((y,i)=>[y,A[i].rev,s.rv[i].lo,s.rv[i].md,s.rv[i].hi,A[i].ni,s.pf[i].lo,s.pf[i].md,s.pf[i].hi,s.pf[i].pl])]);
+async function xl(){const xm=document.getElementById('xm');if(xm)xm.textContent='Generating Excel...';if(!await ensureLib(()=>typeof XLSX!=='undefined',['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'])){if(xm)xm.textContent='Excel library did not load.';return}const M=sc(),A=ann(M),Y=YL(),s=sim(),x=cnc(),wb=XLSX.utils.book_new(),add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n.slice(0,31)),st=(rs,t)=>{const metaList=rs.filter(z=>!z.h);return [[CS(),...Y,...(t?[tr('Total')]:[])],...rowsOf(A,rs).map((r,idx)=>{const meta=metaList[idx]||{},vals=r.slice(1),tot=meta.ft?meta.ft(A):meta.t==='l'?vals[vals.length-1]:meta.t==='f'?vals[0]:vals.reduce((a,b)=>a+b,0),fv=v=>meta.pct?+(v.toFixed(2)):v;return t?[r[0],...vals.map(fv),fv(tot)]:[r[0],...vals.map(fv)]})]};
 const f=FX(),cs=CS(),cpM=i=>(S.g.capPct&&S.g.capPct[i]!==undefined?S.g.capPct[i]:100)/100,cpT=i=>(S.g.trPct&&S.g.trPct[i]!==undefined?S.g.trPct[i]:cpM(i)*100)/100;
-add('Products',[['Product','Price ('+cs+')','Gross Margin %','Cost of Sales ('+cs+')','Units a year','Total Revenue / Year ('+cs+')','Ramp Type','Net kg','Flesh kg','Other cost ('+cs+')','Hours','Max demand','Export %','Profit per unit ('+cs+')'],...S.p.map(p=>[p.n,prRM(p)*f,p.gm??50,ucost(p)*f,p.units,prRM(p)*f*p.units,p.ramp||'mfg',p.kg,p.flesh,p.oth*f,p.hrs,p.max,p.exp,cmu(p)*f]),['Total ('+cs+')','','','','',S.p.reduce((a,p)=>a+prRM(p)*f*p.units,0)]]);
+add('P&L',st(plRows(),1));add('Cash flow (Direct)',st(cfRows('direct'),1));add('Cash flow (GAAP)',st(cfRows('indirect'),1));add('Balance sheet',st(getBS(),0));
+const grp=coStats('all'),eqSheet=[['Entity',tr('Principal Activity'),tr('Sales')+' ('+cs+')',tr('Operating gross profit')+' ('+cs+')',tr('Net profit')+' ('+cs+')',tr('Cash at end')+' ('+cs+')',tr('Paid-up Capital')+' ('+cs+')',tr('Valuation')+' ('+cs+')']];
+S.cos.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f);eqSheet.push([c.n,c.act,cst.rev,cst.gp,cst.ni,cst.endCash,(c.paidUp||0)*f,vl])});
+eqSheet.push([tr('Group Consolidated'),'All Entities Combined',grp.rev,grp.gp,grp.ni,grp.endCash,S.cos.reduce((a,c)=>a+(c.paidUp||0)*f,0),S.cos.reduce((a,c)=>a+coVal(c,coStats(c.id),f),0)]);
+eqSheet.push([],['Company / Cap Table',tr('Shareholder / Investor'),tr('Share Class / Role'),tr('Equity %'),tr('Dividend %'),tr('Capital Invested')+' ('+cs+')',tr('Attributable Profit')+' ('+cs+')',tr('Projected Dividends')+' ('+cs+')',tr('Stake Value')+' ('+cs+')']);
+S.cos.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f);c.sh.forEach(sh=>{const cap=(c.paidUp||0)*f*(+sh.eq||0)/100,niSh=cst.ni*(+sh.div||0)/100,dvSh=Math.max(0,cst.ni)*(c.divPct/100)*(+sh.div||0)/100,stk=vl*(+sh.eq||0)/100;eqSheet.push([c.n,sh.n,sh.cls,sh.eq,sh.div,cap,niSh,dvSh,stk])})});
+add('Group & Equity',eqSheet);
+add('Risk',[['Year','Plan sales','Sales P10','Sales P50','Sales P90','Plan profit','Profit P10','Profit P50','Profit P90','Chance of loss'],...Y.map((y,i)=>[y,A[i].rev,s.rv[i].lo,s.rv[i].md,s.rv[i].hi,A[i].ni,s.pf[i].lo,s.pf[i].md,s.pf[i].hi,s.pf[i].pl])]);
+if(S.expSupply){const sY=+S.g.start.slice(0,4),yPct=(S.cn.y||40)/100,pDem=yr=>{const yi=yr-sY;if(yi<0||yi>=S.hz)return '';const gf=Math.pow(1+S.g.gr/100,yi),o=S.scn==='opt'&&(S.mu&&S.mu.length==S.p.length)?S.mu:S.p.map(p=>p.units);return S.p.reduce((a,p,i)=>a+o[i]*(p.ramp==='tr'?cpT(yi):cpM(yi))*gf*(p.flesh||0),0)/1000/yPct};
+const supSh=[['DOSM / KPKM Historical Malaysia Durian Production (2014-2024)'],['Year','Total Durian (MT)','YoY Growth','Est. MK (36%)','Notes'],...SUPPLY_HIST.map(r=>[r.y,r.tot,r.yoy,r.mk,r.note]),[],['10-Year Musang King Production Forecast vs Plan Demand (2025-2035)'],['Year','Forecast MK (MT)','Midpoint (MT)','Plan Demand (MT)','% of Nat. MK Crop','Key Drivers']];
+SUPPLY_FCST.forEach(r=>{const pd=pDem(r.y);supSh.push([r.y,r.rng,r.mid,pd===''?'':Math.round(pd),pd===''?'':+(pd/r.mid*100).toFixed(2)+'%',r.drv])});
+add('Supply Analysis',supSh)}
+add('Products',[['Product',tr('Entity'),'Price ('+cs+')','Gross Margin %','Cost of Sales ('+cs+')','Units a year','Total Revenue / Year ('+cs+')','Ramp Type','Net kg','Flesh kg','Other cost ('+cs+')','Hours','Max demand','Export %','Profit per unit ('+cs+')'],...S.p.map(p=>[p.n,coName(p.co||S.cos[0]?.id),prRM(p)*f,p.gm??50,ucost(p)*f,p.units,prRM(p)*f*p.units,p.ramp||'mfg',p.kg,p.flesh,p.oth*f,p.hrs,p.max,p.exp,cmu(p)*f]),['Total ('+cs+')','','','','','',S.p.reduce((a,p)=>a+prRM(p)*f*p.units,0)]]);
 add('3-Yr Ramp-Up',[['Core Product Line','Price ('+cs+')',Y[0]||'Year 1',Y[1]||'Year 2',Y[2]||'Year 3','Gross Margin %','Full Prod GP ('+cs+')'],...S.p.map(p=>{const rv=prRM(p)*f*p.units,k0=p.ramp==='tr'?cpT(0):cpM(0),k1=p.ramp==='tr'?cpT(1):cpM(1),k2=p.ramp==='tr'?cpT(2):cpM(2);return[p.n,prRM(p)*f,rv*k0,rv*k1,rv*k2,p.gm??50,rv*((p.gm??50)/100)]})]);
 if(x)add('Export plan',[['Item',Y[0],Y[1]],...x.L.map(l=>[l[0].replace(/\bRM\b/g,cs),x.R[0][l[1]],x.R[1][l[1]]])]);
 dl('durian-works-plan.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 async function pp(){const xm=document.getElementById('xm');if(xm)xm.textContent='Generating presentation...';try{if(!await ensureLib(()=>typeof PptxGenJS!=='undefined',['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'])){if(xm)xm.textContent='PowerPoint library did not load.';return}
-const M=sc(),A=ann(M),Y=YL(),s=sim(),x=cnc(),pr=new PptxGenJS(),f=FX(),cs=CS(),rr=rmbRate(),sum=k=>A.reduce((a,b)=>a+b[k],0);pr.layout='LAYOUT_WIDE';
+const M=sc(),A=ann(M),Y=YL(),s=sim(),x=cnc(),pr=new PptxGenJS(),f=FX(),cs=CS(),rr=rmbRate(),g=S.g,FF=S.lang==='zh'?'Microsoft YaHei':'Arial',sum=k=>A.reduce((a,b)=>a+b[k],0);pr.layout='LAYOUT_WIDE';
 const C={bg:'E8EDE3',sf:'F8FAF5',sf2:'EFF4EA',ink:'1F2A1C',mu:'5F6E5A',ln:'CBD5C4',ac:'3F6B3A',go:'B8860B',rd:'B3402F',wh:'FFFFFF'};
+const PAL=['#3F6B3A','#B8860B','#4A8FA8','#A5503D','#7A6AA8','#6B8E23','#C77D2E','#4D6B6B','#8C5A8C','#7F7F4F'];
 const cl=t=>t==null?'':String(t).replace(/\bRM\b/g,cs);
-const dec=(sl,title,sub)=>{sl.background={color:C.bg};sl.addShape(pr.ShapeType.rect,{x:0,y:0,w:13.333,h:0.08,fill:{color:C.ac},line:{color:C.ac,width:0}});sl.addText(cl(title),{x:0.5,y:0.22,w:12.33,h:0.44,fontSize:22,bold:true,color:C.ink,fontFace:'Arial'});if(sub)sl.addText(cl(sub),{x:0.5,y:0.66,w:12.33,h:0.28,fontSize:10.5,color:C.mu,fontFace:'Arial'});sl.addText(`Malaysia-China Nansha Cooperation  •  ${S.hz}-Year Plan (${cs})`,{x:0.5,y:7.20,w:12.33,h:0.22,fontSize:8.5,color:C.mu,fontFace:'Arial'})};
-const kpiRow=(sl,items,y=1.05)=>{const n=items.length,gap=0.14,w=(12.33-gap*(n-1))/n;items.forEach((it,i)=>{const kx=0.5+i*(w+gap);sl.addShape(pr.ShapeType.rect,{x:kx,y,w,h:0.95,fill:{color:C.sf},line:{color:C.ln,width:0.75}});sl.addShape(pr.ShapeType.rect,{x:kx,y,w,h:0.05,fill:{color:it.col||C.ac},line:{color:it.col||C.ac,width:0}});sl.addText(cl(it.v),{x:kx+0.12,y:y+0.14,w:w-0.24,h:0.42,fontSize:17,bold:true,color:it.neg?C.rd:C.ink,fontFace:'Arial',margin:0});sl.addText(cl(it.l),{x:kx+0.12,y:y+0.58,w:w-0.24,h:0.28,fontSize:9.5,color:C.mu,fontFace:'Arial',margin:0})})};
-const callout=(sl,txt,col,y,h=0.44)=>{sl.addShape(pr.ShapeType.rect,{x:0.5,y,w:12.33,h,fill:{color:C.sf},line:{color:C.ln,width:0.5}});sl.addShape(pr.ShapeType.rect,{x:0.5,y,w:0.07,h,fill:{color:col},line:{color:col,width:0}});sl.addText(cl(txt),{x:0.68,y:y+0.04,w:12.05,h:h-0.08,fontSize:10,color:C.ink,fontFace:'Arial',valign:'middle',margin:0})};
-const mkCell=(val,isHdr,isBold,isNum,isNeg,bg)=>({text:cl(val),options:{bold:isHdr||isBold,color:isHdr?C.wh:isNeg?C.rd:C.ink,fill:{color:isHdr?C.ac:bg},align:isNum&&!isHdr?'right':'left',valign:'middle',fontFace:'Arial',margin:[2,4,2,4]}});
-const pagedTbl=(title,sub,head,rows,opts={})=>{const hSplit=opts.hSplit!==false&&head.length>8,maxC=opts.maxC||6,cGroups=[];if(hSplit){for(let c=1;c<head.length;c+=maxC){const idx=[0,...head.slice(c,c+maxC).map((_,k)=>c+k)];cGroups.push({idx,lbl:`${head[idx[1]]}–${head[idx[idx.length-1]]}`})}}else{cGroups.push({idx:head.map((_,i)=>i),lbl:''})}
-const totalColsRows=[];cGroups.forEach(cg=>{const subH=cg.idx.map(ci=>head[ci]),maxR=opts.maxR||15;for(let i=0;i<rows.length;i+=maxR)totalColsRows.push({cg,subH,chunk:rows.slice(i,i+maxR)});if(!rows.length)totalColsRows.push({cg,subH,chunk:[]})});
-totalColsRows.forEach((pg,pi)=>{const{cg,subH,chunk}=pg,fs=opts.fs||(subH.length>8?8.5:9.5),rowH=opts.rowH||0.30,w0=opts.w0||(subH.length<=3?4.6:subH.length>8?2.4:3.2),wn=(12.33-w0)/Math.max(1,subH.length-1),colW=[w0,...subH.slice(1).map(()=>wn)],sl=pr.addSlide();let pt=title;if(cg.lbl)pt+=` (${cg.lbl})`;if(totalColsRows.length>1)pt+=` [${pi+1}/${totalColsRows.length}]`;dec(sl,pt,sub);const tblRows=[subH.map((h,ci)=>mkCell(h,true,true,ci>0,false,C.ac)),...chunk.map((r,ri)=>{const bg=r._bold?C.sf2:(ri%2?C.sf:C.wh),allC=r.cells||r;return cg.idx.map((origCi,ci)=>{const sv=cl(allC[origCi]),neg=r._neg||(/^\(.*\)$/.test(sv.trim()));return mkCell(sv,false,!!r._bold,ci>0&&!opts.leftCols?.includes(origCi),neg,bg)})})];sl.addTable(tblRows,{x:0.5,y:opts.y||1.05,w:12.33,colW,rowH,fontSize:fs,border:{type:'solid',pt:0.5,color:C.ln},autoPage:false})})};
-const stRows=(rs,tot)=>rowsOf(A,rs).map((r,idx)=>{const meta=rs.filter(z=>!z.h)[idx]||{},vals=r.slice(1),t=meta.ft?meta.ft(A):meta.t==='l'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0),fv=v=>meta.pct?v.toFixed(2)+'%':$(v);return{_bold:!!meta.b,cells:[r[0],...vals.map(fv),...(tot?[fv(t)]:[])]}});
+let slideNum=0;
+const dec=(sl,title,sub)=>{slideNum++;sl.background={color:C.bg};sl.addShape(pr.ShapeType.rect,{x:0,y:0,w:13.333,h:0.08,fill:{color:C.ac},line:{color:C.ac,width:0}});sl.addText(cl(title),{x:0.5,y:0.20,w:12.33,h:0.44,fontSize:21,bold:true,color:C.ink,fontFace:FF});if(sub)sl.addText(cl(sub),{x:0.5,y:0.64,w:12.33,h:0.28,fontSize:10,color:C.mu,fontFace:FF});sl.addText(`${tr('Malaysia-China Nansha Cooperation')}  •  ${coName(S.co)}  •  ${S.hz}Y (${cs})`,{x:0.5,y:7.18,w:10.5,h:0.22,fontSize:8.5,color:C.mu,fontFace:FF});sl.addText(`Slide ${slideNum}`,{x:11.2,y:7.18,w:1.63,h:0.22,fontSize:8.5,color:C.mu,fontFace:FF,align:'right'})};
+const kpiRow=(sl,items,y=1.02)=>{const n=items.length,gap=0.14,w=(12.33-gap*(n-1))/n;items.forEach((it,i)=>{const kx=0.5+i*(w+gap);sl.addShape(pr.ShapeType.rect,{x:kx,y,w,h:0.92,fill:{color:C.sf},line:{color:C.ln,width:0.75}});sl.addShape(pr.ShapeType.rect,{x:kx,y,w,h:0.05,fill:{color:it.col||C.ac},line:{color:it.col||C.ac,width:0}});sl.addText(cl(it.v),{x:kx+0.12,y:y+0.13,w:w-0.24,h:0.40,fontSize:16,bold:true,color:it.neg?C.rd:C.ink,fontFace:FF,margin:0});sl.addText(cl(it.l),{x:kx+0.12,y:y+0.55,w:w-0.24,h:0.28,fontSize:9.2,color:C.mu,fontFace:FF,margin:0})})};
+const callout=(sl,txt,col,y,h=0.44)=>{sl.addShape(pr.ShapeType.rect,{x:0.5,y,w:12.33,h,fill:{color:C.sf},line:{color:C.ln,width:0.5}});sl.addShape(pr.ShapeType.rect,{x:0.5,y,w:0.07,h,fill:{color:col},line:{color:col,width:0}});sl.addText(cl(txt),{x:0.68,y:y+0.03,w:12.05,h:h-0.06,fontSize:9.8,color:C.ink,fontFace:FF,valign:'middle',margin:0})};
+const mkCell=(val,isHdr,isBold,isNum,isNeg,bg,fs)=>({text:cl(val),options:{bold:isHdr||isBold,color:isHdr?C.wh:isNeg?C.rd:C.ink,fill:{color:isHdr?C.ac:bg},align:isNum&&!isHdr?'right':'left',valign:'middle',fontFace:FF,fontSize:fs,margin:[2,4,2,4]}});
+const calcRowH=(cells,colW,fs,minH=0.32)=>{const cw=(fs/72)*(S.lang==='zh'?0.92:0.56),lh=(fs/72)*1.38;let mx=1;cells.forEach((c,ci)=>{const t=String(c&&c.text!==undefined?c.text:c||''),iw=Math.max(0.35,(colW[ci]||1.5)-0.14),cpl=Math.max(4,Math.floor(iw/cw));const ln=t.split('\n').reduce((a,seg)=>a+Math.max(1,Math.ceil(seg.length/cpl)),0);if(ln>mx)mx=ln});return +Math.max(minH,mx*lh+0.14).toFixed(3)};
+const fitTbl=(sl,tblRows,{x=0.5,y=1.02,w=12.33,colW,fs=9.5,minRowH=0.32})=>{const rHs=tblRows.map((r,ri)=>calcRowH(r,colW,fs,ri===0?Math.max(minRowH,0.34):minRowH)),totH=+(rHs.reduce((a,b)=>a+b,0)+0.14).toFixed(3);sl.addTable(tblRows,{x,y,w,h:totH,colW,rowH:rHs,fontSize:fs,border:{type:'solid',pt:0.5,color:C.ln},autoPage:false});return +(y+totH).toFixed(3)};
+const pagedTbl=(title,sub,head,rows,opts={})=>{const hSplit=opts.hSplit!==false&&head.length>8,maxC=opts.maxC||6,cGroups=[];if(hSplit){for(let c=1;c<head.length;c+=maxC){const idx=[0,...head.slice(c,c+maxC).map((_,k)=>c+k)],yrLbls=idx.slice(1).map(i=>head[i]);cGroups.push({idx,lbl:`${yrLbls[0]}–${yrLbls[yrLbls.length-1]}`})}}else{cGroups.push({idx:head.map((_,i)=>i),lbl:''})}
+const y0=opts.y||1.02,maxH=opts.maxH||(7.04-y0),maxR=opts.maxR||99,pages=[];
+cGroups.forEach(cg=>{const subH=cg.idx.map(ci=>head[ci]),fs=opts.fs||(subH.length>8?8.5:9.5),minRH=opts.rowH||0.32;let colW;if(!hSplit&&opts.colW&&opts.colW.length===subH.length){colW=opts.colW}else{const w0=opts.w0||(subH.length<=3?4.6:subH.length>8?2.4:3.3),wn=(12.33-w0)/Math.max(1,subH.length-1);colW=[w0,...subH.slice(1).map(()=>wn)]}
+const hdrCells=subH.map((h,ci)=>mkCell(h,true,true,ci>0,false,C.ac,fs)),hdrH=calcRowH(hdrCells,colW,fs,Math.max(minRH,0.34));
+let chunk=[],accH=hdrH+0.14;
+rows.forEach((r,ri)=>{const allC=r.cells||r,isSub=!!r._sub,bg=isSub?C.sf2:r._bold?C.sf2:(ri%2?C.sf:C.wh),rowCells=cg.idx.map((origCi,ci)=>{const sv=cl(allC[origCi]),neg=r._neg||(/^\(.*\)$/.test(sv.trim()));return mkCell(sv,false,!!r._bold||isSub,ci>0&&!opts.leftCols?.includes(origCi),neg,bg,fs)}),rH=calcRowH(rowCells,colW,fs,minRH);if(chunk.length&&(chunk.length>=maxR||accH+rH>maxH)){pages.push({cg,subH,colW,fs,minRH,hdrCells,chunk});chunk=[];accH=hdrH+0.14}chunk.push(rowCells);accH+=rH});
+if(chunk.length||!rows.length)pages.push({cg,subH,colW,fs,minRH,hdrCells,chunk})});
+pages.forEach((pg,pi)=>{const sl=pr.addSlide();let pt=title;if(pg.cg.lbl)pt+=` (${pg.cg.lbl})`;if(pages.length>1)pt+=` [${pi+1}/${pages.length}]`;dec(sl,pt,sub);const tblRows=[pg.hdrCells,...pg.chunk];const endY=fitTbl(sl,tblRows,{x:0.5,y:y0,w:12.33,colW:pg.colW,fs:pg.fs,minRowH:pg.minRH});if(opts.note&&pi===pages.length-1&&endY+0.48<=7.08)callout(sl,opts.note,C.ac,endY+0.10,0.40);return sl})};
+const stRows=(rs,tot)=>rs.map(r=>r.h?{_sub:true,cells:[r.h,...Y.map(()=>''),...(tot?['']:[])]}:(()=>{const vals=A.map(m=>r.f?r.f(m):m[r.k]*(r.sg||1)),t=r.ft?r.ft(A):r.t==='l'?vals[vals.length-1]:r.t==='f'?vals[0]:vals.reduce((a,b)=>a+b,0),fv=v=>r.pct?v.toFixed(2)+'%':$(v);return{_bold:!!r.b,cells:[r.l,...vals.map(fv),...(tot?[fv(t)]:[])]}})());
+const chartImg=(ser,lab,wIn,hIn)=>{const S2=180,W=Math.round(wIn*S2),H=Math.round(hIn*S2),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.fillStyle='#F8FAF5';ctx.fillRect(0,0,W,H);
+const padL=92,padR=28,padT=20,padB=72,pw=W-padL-padR,ph=H-padT-padB,n=Math.max(1,lab.length);
+const all=ser.flatMap(e=>e.band?e.band[0].concat(e.band[1]):e.d),mn=Math.min(0,...all);let mx=Math.max(...all);if(mx<=mn)mx=mn+1;
+const gx=i=>n===1?padL+pw/2:padL+i*pw/(n-1),gy=v=>padT+ph*(1-(v-mn)/(mx-mn));
+ctx.font='20px '+FF+', sans-serif';ctx.textBaseline='middle';
+for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,yy=gy(v);ctx.strokeStyle='#CBD5C4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.fillStyle='#5F6E5A';ctx.textAlign='right';ctx.fillText(ab(v),padL-12,yy)}
+ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#5F6E5A';lab.forEach((l,i)=>{if(n<=6||i%2===0||i===n-1)ctx.fillText(String(l),gx(i),padT+ph+10)});
+ser.forEach(e=>{if(e.band){ctx.save();ctx.globalAlpha=0.22;ctx.fillStyle=e.c;ctx.beginPath();e.band[0].forEach((v,i)=>i===0?ctx.moveTo(gx(i),gy(v)):ctx.lineTo(gx(i),gy(v)));for(let i=e.band[1].length-1;i>=0;i--)ctx.lineTo(gx(i),gy(e.band[1][i]));ctx.closePath();ctx.fill();ctx.restore()}else{ctx.save();ctx.strokeStyle=e.c;ctx.lineWidth=4.5;ctx.lineJoin='round';ctx.lineCap='round';if(e.dash)ctx.setLineDash([12,8]);ctx.beginPath();e.d.forEach((v,i)=>i===0?ctx.moveTo(gx(i),gy(v)):ctx.lineTo(gx(i),gy(v)));ctx.stroke();ctx.setLineDash([]);e.d.forEach((v,i)=>{ctx.fillStyle=e.c;ctx.beginPath();ctx.arc(gx(i),gy(v),5.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#F8FAF5';ctx.beginPath();ctx.arc(gx(i),gy(v),2.2,0,Math.PI*2);ctx.fill()});ctx.restore()}});
+let lx=padL;const ly=H-26;ctx.font='21px '+FF+', sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';
+ser.forEach(e=>{ctx.fillStyle=e.c;ctx.fillRect(lx,ly-8,18,16);ctx.fillStyle='#1F2A1C';ctx.fillText(cl(e.n),lx+26,ly);lx+=26+ctx.measureText(cl(e.n)).width+34});
+return cv.toDataURL('image/png')};
+const pieImg=(items,wIn,hIn)=>{const S2=180,W=Math.round(wIn*S2),H=Math.round(hIn*S2),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.fillStyle='#F8FAF5';ctx.fillRect(0,0,W,H);
+const pos=items.map((it,i)=>({n:cl(it.n),v:Math.max(0,it.v),c:PAL[i%PAL.length]})).filter(it=>it.v>0),tot=pos.reduce((a,b)=>a+b.v,0);
+if(!tot){ctx.fillStyle='#5F6E5A';ctx.font='24px '+FF+', sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('No active data',W/2,H/2);return cv.toDataURL('image/png')}
+const cx=Math.round(W*0.26),cy=Math.round(H*0.50),r=Math.min(cx-24,cy-24);let ang=-Math.PI/2;
+pos.forEach(it=>{const slc=it.v/tot*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,ang,ang+slc);ctx.closePath();ctx.fillStyle=it.c;ctx.fill();ctx.strokeStyle='#F8FAF5';ctx.lineWidth=3;ctx.stroke();ang+=slc});
+const lx=Math.round(W*0.50),lw=W-lx-20,rowGap=Math.min(54,Math.floor((H-36)/Math.max(1,pos.length)));let ly=Math.max(24,Math.round((H-pos.length*rowGap)/2)+rowGap*0.4);
+ctx.font='20px '+FF+', sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';
+pos.forEach(it=>{const pct=(it.v/tot*100).toFixed(1)+'%';ctx.fillStyle=it.c;ctx.fillRect(lx,ly-9,18,18);let nm=it.n;while(nm.length>8&&ctx.measureText(nm+'  '+pct).width>lw-28)nm=nm.slice(0,-2)+'…';ctx.fillStyle='#1F2A1C';ctx.fillText(nm,lx+26,ly);ctx.fillStyle='#5F6E5A';ctx.textAlign='right';ctx.fillText(pct,W-20,ly);ctx.textAlign='left';ly+=rowGap});
+return cv.toDataURL('image/png')};
+
 const revTot=sum('rev'),niTot=sum('ni'),endCash=A[A.length-1].cash,mc=M.reduce((a,b,i)=>b.cash<M[a].cash?i:a,0),ml=ML();
-let sl=pr.addSlide();sl.background={color:C.bg};sl.addShape(pr.ShapeType.rect,{x:0,y:0,w:13.333,h:0.14,fill:{color:C.ac},line:{color:C.ac,width:0}});
-sl.addShape(pr.ShapeType.rect,{x:0.6,y:1.1,w:12.13,h:3.3,fill:{color:C.sf},line:{color:C.ln,width:1}});
-sl.addShape(pr.ShapeType.rect,{x:0.6,y:1.1,w:0.12,h:3.3,fill:{color:C.ac},line:{color:C.ac,width:0}});
-sl.addText('Malaysia-China Nansha Cooperation',{x:1.0,y:1.55,w:11.4,h:0.9,fontSize:34,bold:true,color:C.ink,fontFace:'Arial'});
-sl.addText(`${S.hz}-year financial plan from ${Y[0]}: profit, cash flow, risk, capacity & China market opportunity (${cs})`,{x:1.0,y:2.55,w:11.4,h:0.6,fontSize:16,color:C.mu,fontFace:'Arial'});
-sl.addText(`Scenario: ${S.scn=='opt'?'Applied mix':'Current plan'}   •   Currency: ${cs}   •   Generated ${new Date().toISOString().slice(0,10)}`,{x:1.0,y:3.45,w:11.4,h:0.4,fontSize:11,color:C.ac,bold:true,fontFace:'Arial'});
-kpiRow(sl,[{v:$(revTot),l:`Sales, ${S.hz} years (${cs})`},{v:$(niTot),l:`Net profit, plan (${cs})`,neg:niTot<0,col:C.go},{v:`${revTot?(niTot/revTot*100).toFixed(1):0}%`,l:'Net margin'},{v:$(endCash),l:`Cash at end (${cs})`,neg:endCash<0}],4.85);
-sl=pr.addSlide();dec(sl,`Overview & Key Outlook (${cs})`,`${S.hz}-year financial summary, cash health and risk-adjusted profit`);
-kpiRow(sl,[{v:$(revTot),l:`Sales, ${S.hz} years (${cs})`},{v:$(niTot),l:`Net profit, plan (${cs})`,neg:niTot<0,col:C.go},{v:`${revTot?(niTot/revTot*100).toFixed(1):0}%`,l:'Net margin'},{v:$(endCash),l:`Cash at end (${cs})`,neg:endCash<0}],1.05);
-callout(sl,M[mc].cash<0?`Cash warning: goes negative in ${ml[mc]} (${cs} ${$(M[mc].cash)}). Arrange funding or adjust working capital.`:`Cash stays positive for all ${S.hz} years. Lowest point is ${cs} ${$(M[mc].cash)} in ${ml[mc]}.`,M[mc].cash<0?C.rd:C.ac,2.14,0.44);
-callout(sl,`Risk view (2,000 Monte Carlo paths): median ${S.hz}-year profit is ${cs} ${$(s.cum.md)} vs ${cs} ${$(niTot)} plan; 80% range ${cs} ${$(s.cum.lo)} to ${$(s.cum.hi)}; loss chance ${(s.cum.pl*100).toFixed(1)}%.`,C.go,2.66,0.44);
-sl.addShape(pr.ShapeType.rect,{x:0.5,y:3.24,w:6.02,h:3.80,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
-sl.addText(`Sales & net profit by year (${cs})`,{x:0.65,y:3.32,w:5.7,h:0.28,fontSize:11,bold:true,color:C.ink,fontFace:'Arial'});
-sl.addChart(pr.ChartType.line,[{name:'Sales',labels:Y,values:A.map(m=>Math.round(m.rev))},{name:'Net profit',labels:Y,values:A.map(m=>Math.round(m.ni))}],{x:0.62,y:3.62,w:5.78,h:3.32,chartColors:[C.ac,C.go],showLegend:true,legendPos:'b',legendFontSize:9,catAxisLabelFontSize:9,valAxisLabelFontSize:8.5,catAxisLabelColor:C.mu,valAxisLabelColor:C.mu,valGridLine:{color:C.ln,size:0.5},lineSize:2.5});
-sl.addShape(pr.ShapeType.rect,{x:6.81,y:3.24,w:6.02,h:3.80,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
-sl.addText(`Year-end cash & loan (${cs})`,{x:6.96,y:3.32,w:5.7,h:0.28,fontSize:11,bold:true,color:C.ink,fontFace:'Arial'});
-sl.addChart(pr.ChartType.line,[{name:'Cash',labels:Y,values:A.map(m=>Math.round(m.cash))},{name:'Loan',labels:Y,values:A.map(m=>Math.round(m.loan))}],{x:6.93,y:3.62,w:5.78,h:3.32,chartColors:[C.ac,C.rd],showLegend:true,legendPos:'b',legendFontSize:9,catAxisLabelFontSize:9,valAxisLabelFontSize:8.5,catAxisLabelColor:C.mu,valAxisLabelColor:C.mu,valGridLine:{color:C.ln,size:0.5},lineSize:2.5});
-const pU=S.scn=='opt'&&S.mu&&S.mu.length==S.p.length?S.mu:S.p.map(p=>p.units),totPRev=S.p.reduce((a,p,i)=>a+prRM(p)*f*pU[i],0),g=S.g,cpM=i=>(g.capPct&&g.capPct[i]!==undefined?g.capPct[i]:100)/100,cpT=i=>(g.trPct&&g.trPct[i]!==undefined?g.trPct[i]:cpM(i)*100)/100;
-pagedTbl(`Products & Full Production Revenue (${cs})`,'Ex-factory settlement prices, gross margins, cost of sales, full capacity volume, and annual revenue',['Product',`Price (${cs})`,'GM %',`Cost (${cs})`,'Units / Year',`Full Prod. Rev (${cs})`],[...S.p.map((p,i)=>{const dp=prRM(p)*f,cos=ucost(p)*f,rv=dp*pU[i];return{cells:[p.n,dp.toFixed(Math.abs(dp)<10?3:2),(p.gm??50)+'%',cos.toFixed(Math.abs(cos)<10?3:2),$(pU[i]),$(rv)]}}),{_bold:true,cells:[`Total (${cs})`,'','','','',$(totPRev)]}],{w0:3.5,rowH:0.36});
+let sl=pr.addSlide();slideNum++;sl.background={color:C.bg};sl.addShape(pr.ShapeType.rect,{x:0,y:0,w:13.333,h:0.14,fill:{color:C.ac},line:{color:C.ac,width:0}});
+sl.addShape(pr.ShapeType.rect,{x:0.6,y:1.0,w:12.13,h:3.4,fill:{color:C.sf},line:{color:C.ln,width:1}});
+sl.addShape(pr.ShapeType.rect,{x:0.6,y:1.0,w:0.12,h:3.4,fill:{color:C.ac},line:{color:C.ac,width:0}});
+sl.addText(tr('Malaysia-China Nansha Cooperation'),{x:1.0,y:1.45,w:11.4,h:0.9,fontSize:32,bold:true,color:C.ink,fontFace:FF});
+sl.addText(`${coName(S.co)}  •  ${S.hz}Y (${Y[0]}–${Y[Y.length-1]})  •  ${cs}`,{x:1.0,y:2.45,w:11.4,h:0.6,fontSize:15.5,color:C.mu,fontFace:FF});
+sl.addText(`${S.scn=='opt'?tr('Applied mix'):tr('Current plan')}   •   ${cs}   •   ${new Date().toISOString().slice(0,10)}`,{x:1.0,y:3.40,w:11.4,h:0.4,fontSize:11,color:C.ac,bold:true,fontFace:FF});
+kpiRow(sl,[{v:$(revTot),l:`${tr('Sales')}, ${S.hz}Y (${cs})`},{v:$(niTot),l:`${tr('Net profit')} (${cs})`,neg:niTot<0,col:C.go},{v:`${revTot?(niTot/revTot*100).toFixed(1):0}%`,l:tr('Net margin')},{v:$(endCash),l:`${tr('Cash at end')} (${cs})`,neg:endCash<0}],4.85);
+
+sl=pr.addSlide();dec(sl,`${tr('Overview')} (${cs})`,`${coName(S.co)} — ${S.hz}Y`);
+kpiRow(sl,[{v:$(revTot),l:`${tr('Sales')}, ${S.hz}Y (${cs})`},{v:$(niTot),l:`${tr('Net profit')} (${cs})`,neg:niTot<0,col:C.go},{v:`${revTot?(niTot/revTot*100).toFixed(1):0}%`,l:tr('Net margin')},{v:$(endCash),l:`${tr('Cash at end')} (${cs})`,neg:endCash<0}],1.02);
+callout(sl,M[mc].cash<0?`Cash warning: goes negative in ${ml[mc]} (${cs} ${$(M[mc].cash)}).`:`Cash positive for all ${S.hz} years. Lowest: ${cs} ${$(M[mc].cash)} (${ml[mc]}).`,M[mc].cash<0?C.rd:C.ac,2.06,0.42);
+callout(sl,`Risk view (2,000 Monte Carlo): median ${S.hz}Y profit ${cs} ${$(s.cum.md)} vs ${cs} ${$(niTot)} plan; 80% range ${cs} ${$(s.cum.lo)} to ${$(s.cum.hi)}; loss ${(s.cum.pl*100).toFixed(1)}%.`,C.go,2.54,0.42);
+sl.addShape(pr.ShapeType.rect,{x:0.5,y:3.10,w:6.02,h:3.92,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
+sl.addText(`${tr('Sales')} & ${tr('Net profit')} (${cs})`,{x:0.65,y:3.18,w:5.7,h:0.28,fontSize:11,bold:true,color:C.ink,fontFace:FF});
+sl.addImage({data:chartImg([{n:tr('Sales'),d:A.map(m=>m.rev),c:'#3F6B3A'},{n:tr('Net profit'),d:A.map(m=>m.ni),c:'#B8860B'}],Y,5.78,3.44),x:0.62,y:3.50,w:5.78,h:3.44});
+sl.addShape(pr.ShapeType.rect,{x:6.81,y:3.10,w:6.02,h:3.92,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
+sl.addText(`${tr('Cash')} & ${tr('Loan')} (${cs})`,{x:6.96,y:3.18,w:5.7,h:0.28,fontSize:11,bold:true,color:C.ink,fontFace:FF});
+sl.addImage({data:chartImg([{n:tr('Cash'),d:A.map(m=>m.cash),c:'#3F6B3A'},{n:tr('Loan'),d:A.map(m=>m.loan),c:'#B3402F'}],Y,5.78,3.44),x:6.93,y:3.50,w:5.78,h:3.44});
+
+const grpSt=coStats('all');
+pagedTbl(`${tr('Group Portfolio Comparison')} (${cs})`,`Separated principal activities consolidated into Group of Companies`,[tr('Company Name'),tr('Principal Activity'),`${tr('Sales')} (${cs})`,`${tr('Net profit')} (${cs})`,`${tr('Cash at end')} (${cs})`,`${tr('Paid-up Capital')} (${cs})`,`${tr('Valuation')} (${cs})`],[...S.cos.map(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f);return{cells:[c.n,c.act,$(cst.rev),$(cst.ni),$(cst.endCash),$((c.paidUp||0)*f),$(vl)]}}),{_bold:true,cells:[tr('Group Consolidated'),'All Entities Combined',$(grpSt.rev),$(grpSt.ni),$(grpSt.endCash),$(S.cos.reduce((a,c)=>a+(c.paidUp||0)*f,0)),$(S.cos.reduce((a,c)=>a+coVal(c,coStats(c.id),f),0))]}],{hSplit:false,colW:[2.35,2.78,1.50,1.45,1.45,1.40,1.40],leftCols:[0,1],rowH:0.42,fs:9.0});
+
+const capRows=[];S.cos.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f);c.sh.forEach(sh=>{const cap=(c.paidUp||0)*f*(+sh.eq||0)/100,niSh=cst.ni*(+sh.div||0)/100,dvSh=Math.max(0,cst.ni)*(c.divPct/100)*(+sh.div||0)/100,stk=vl*(+sh.eq||0)/100;capRows.push({cells:[c.n,sh.n,sh.cls,(+sh.eq||0).toFixed(1)+'%',(+sh.div||0).toFixed(1)+'%',$(cap),$(niSh),$(dvSh),$(stk)]})})});
+pagedTbl(`${tr('Company & Equity Structuring')} (${cs})`,`Investor equity shares, capital, attributable profits, projected dividends & stake values`,[tr('Entity'),tr('Shareholder / Investor'),tr('Share Class / Role'),tr('Equity %'),tr('Dividend %'),tr('Capital Invested'),tr('Attributable Profit'),tr('Projected Dividends'),tr('Stake Value')],capRows,{hSplit:false,colW:[1.85,2.05,1.48,0.85,0.85,1.30,1.35,1.30,1.30],leftCols:[0,1,2],rowH:0.36,fs:8.6});
+
+const pU=S.scn=='opt'&&S.mu&&S.mu.length==S.p.length?S.mu:S.p.map(p=>p.units),rev1=M[0]?.rev||0,shW=S.co==='all'?1:(coWeights()[S.co]||0);
+sl=pr.addSlide();dec(sl,`${tr('Share of sales')} & ${tr('Operating expenses')} (${cs})`,`${coName(S.co)}`);
+sl.addShape(pr.ShapeType.rect,{x:0.5,y:1.10,w:6.02,h:5.85,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
+sl.addText(tr('Share of sales'),{x:0.68,y:1.22,w:5.66,h:0.32,fontSize:12,bold:true,color:C.ink,fontFace:FF});
+sl.addImage({data:pieImg(S.p.map((p,i)=>({n:p.n,v:(S.co==='all'||(p.co||S.cos[0]?.id)===S.co)?pU[i]*pe(p):0})),5.78,5.15),x:0.62,y:1.64,w:5.78,h:5.15});
+sl.addShape(pr.ShapeType.rect,{x:6.81,y:1.10,w:6.02,h:5.85,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
+sl.addText(`${tr('Operating expenses')} (${cs})`,{x:6.99,y:1.22,w:5.66,h:0.32,fontSize:12,bold:true,color:C.ink,fontFace:FF});
+sl.addImage({data:pieImg(g.ox.map(o=>{const oco=o.co||'shared',ofac=S.co==='all'?1:(oco===S.co?1:(oco==='shared'?shW:0));return{n:o.n,v:o.amt*ofac*f+rev1*((o.pct||0)/100)}}),5.78,5.15),x:6.93,y:1.64,w:5.78,h:5.15});
+
+const totPRev=S.p.reduce((a,p,i)=>a+prRM(p)*f*pU[i],0),cpM=i=>(g.capPct&&g.capPct[i]!==undefined?g.capPct[i]:100)/100,cpT=i=>(g.trPct&&g.trPct[i]!==undefined?g.trPct[i]:cpM(i)*100)/100;
+pagedTbl(`${tr('Products (100% Full Production Baseline)')} (${cs})`,`Specs: ${S.useSpec?'ON':'OFF'} • Pricing: ${S.usePr?'ON':'OFF'} • Phase 2: ${S.usePhase2?'ON':'OFF'}`,['Product',tr('Entity'),`Price (${cs})`,'GM %',`Cost (${cs})`,'Units / Year',`Full Prod. Rev (${cs})`,'Ramp'],[...S.p.map((p,i)=>{const dp=prRM(p)*f,cos=ucost(p)*f,rv=dp*pU[i];return{cells:[p.n,coName(p.co||S.cos[0]?.id),dp.toFixed(Math.abs(dp)<10?3:2),(p.gm??50)+'%',cos.toFixed(Math.abs(cos)<10?3:2),$(pU[i]),$(rv),p.ramp==='tr'?tr('Trading'):tr('Manufacturing')]}}),{_bold:true,cells:[`${tr('Total')} (${cs})`,'','','','','',$(totPRev),'']}],{hSplit:false,colW:[2.95,1.85,1.00,0.75,0.95,1.55,2.08,1.20],leftCols:[0,1,7],rowH:0.38,fs:9.0});
+
 let r1T=0,r2T=0,r3T=0,gpT=0;const rTbl=S.p.map((p,i)=>{const dp=prRM(p)*f,rv=dp*pU[i],k0=p.ramp==='tr'?cpT(0):cpM(0),k1=p.ramp==='tr'?cpT(1):cpM(1),k2=p.ramp==='tr'?cpT(2):cpM(2),gp=rv*((p.gm??50)/100);r1T+=rv*k0;r2T+=rv*k1;r3T+=rv*k2;gpT+=gp;return{cells:[p.n,dp.toFixed(Math.abs(dp)<10?3:2),$(rv*k0),$(rv*k1),$(rv*k2),(p.gm??50)+'%',$(gp)]}});
-pagedTbl(`Three-Year Capacity Ramp-Up Breakdown (${cs})`,`Manufacturing (${(cpM(0)*100).toFixed(0)}%/${(cpM(1)*100).toFixed(0)}%/${(cpM(2)*100).toFixed(0)}%) & Trading (${(cpT(0)*100).toFixed(0)}%/${(cpT(1)*100).toFixed(0)}%/${(cpT(2)*100).toFixed(0)}%)`,['Core Product Line',`Price (${cs})`,Y[0]||'Y1',Y[1]||'Y2',Y[2]||'Y3','GM %',`Full Prod GP (${cs})`],[...rTbl,{_bold:true,cells:['Joint Venture Company Total','—',$(r1T),$(r2T),$(r3T),totPRev?(gpT/totPRev*100).toFixed(2)+'%':'0%',$(gpT)]}],{w0:3.3,rowH:0.36,fs:9});
-pagedTbl(`Profit and loss by year (${cs})`,`Yearly P&L projection including Three Expenses & Interest and ${S.hz}-year cumulative`,['',...Y,'Total'],stRows(plRows(),1),{maxR:15,rowH:0.30,w0:3.2});
-pagedTbl(`Cash flow statement (${cs})`,'Operating cash flow, capex, loan repayments, and net cash movement',['',...Y,'Total'],stRows(cfRows(),1),{maxR:15,rowH:0.30,w0:3.0});
-const baseCapRev=S.p.reduce((a,p)=>a+pe(p)*p.units,0),baseCapCogs=S.p.reduce((a,p)=>a+ucost(p)*p.units,0),tgtRev=g.tgtRev!=null?g.tgtRev:(A[0]?.rev/f||baseCapRev),scaleCap=baseCapRev>0?tgtRev/baseCapRev:0,cogsRatio=baseCapRev>0?baseCapCogs/baseCapRev:0.7,revMo=tgtRev/12,cogsMo=revMo*cogsRatio,wcNeed=revMo*(g.ard/30)+cogsMo*(g.invd/30)-cogsMo*(g.apd/30),tePct1=S.useThreeExp?(g.threeExpPct&&g.threeExpPct[0]!==undefined?g.threeExpPct[0]:14):0,o1=g.ox.reduce((a,o)=>a+o.amt+revMo*((o.pct||0)/100),0)+revMo*(tePct1/100),expUnit=g.expCap!=null?g.expCap:g.capex,expNeed=Math.max(0,scaleCap-1)*expUnit,capexNeed=g.capex+expNeed,need=capexNeed+(g.pre+g.buf)*o1+wcNeed,gap=need-g.cash0;
-const segs=[{k:'bakery',n:'Durian Bakery (Mooncake / Layer Cake & Pizza)',re:/mooncake|cake|pizza/i,mkt:S.mkt.bakery},{k:'ice',n:'Ice Cream Market (Durian <1% niche)',re:/ice/i,mkt:S.mkt.ice,niche:S.mkt.iceNiche},{k:'paste',n:'Durian Paste & Puree',re:/puree|paste|filling/i,mkt:S.mkt.paste},{k:'whole',n:'Whole Fruit Durian & Pulp',re:/./,mkt:S.mkt.whole}],segRev={bakery:0,ice:0,paste:0,whole:0};S.p.forEach(p=>{const sg=segs.find(z=>z.re.test(p.n));segRev[sg.k]+=pe(p)*p.units*scaleCap*f});
-const fleshT=S.p.reduce((a,p)=>a+(p.units*scaleCap*(p.flesh||0))/1000,0),wholeT=fleshT/((S.cn.y||40)/100),nat1=S.cn.sup[0]||415000,nat2=S.cn.sup[1]||485000;
-sl=pr.addSlide();dec(sl,`Target Revenue Cash, Market & Supply Check (${cs})`,`Target revenue ${cs} ${$(tgtRev*f)}/yr (${(scaleCap*100).toFixed(0)}% of capacity)`);
-kpiRow(sl,[{v:$(need*f),l:`Total cash needed (${cs})`},{v:$(wcNeed*f),l:`Working capital (${g.ard+g.invd-g.apd}d)`},{v:$(capexNeed*f),l:`Capex & expansion (${cs})`},{v:$(Math.abs(gap)*f),l:gap>0?`Shortfall (${cs})`:`Cushion (${cs})`,neg:gap>0}],1.05);
-callout(sl,`Malaysia national supply: ${$(fleshT)}t flesh -> ${$(wholeT)}t whole fruit (${(wholeT/nat1*100).toFixed(1)}% of ${Y[0]} ${$(nat1)}t crop; ${(wholeT/nat2*100).toFixed(1)}% of ${Y[1]||''} ${$(nat2)}t crop; ${(fleshT/12321).toFixed(1)}x 2023 China export).`,wholeT/nat1*100>10?C.rd:C.ac,2.14,0.44);
-sl.addTable([['China Market Segment',`Size (${cs})`,`Target Sales (${cs})`,'Market Share','Notes'].map((h,ci)=>mkCell(h,true,true,ci>0,false,C.ac)),...segs.map((sg,ri)=>{const mktCS=sg.mkt/rr*f,rvCS=segRev[sg.k],sh=mktCS>0?rvCS/mktCS*100:0;return[sg.n,ab(mktCS),$(rvCS),sh.toFixed(2)+'%',sg.niche?`${(rvCS/(sg.niche/rr*f)*100).toFixed(1)}% of <1% durian niche`:sh<1?'Room to grow':'Moderate/high'].map((v,ci)=>mkCell(v,false,false,ci>0&&ci<4,false,ri%2?C.sf:C.wh))}),[`Total Segments`,ab(segs.reduce((a,sg)=>a+sg.mkt/rr*f,0)),$(tgtRev*f),(tgtRev*f/segs.reduce((a,sg)=>a+sg.mkt/rr*f,0)*100).toFixed(2)+'%','Combined China TAM'].map((v,ci)=>mkCell(v,false,true,ci>0&&ci<4,false,C.sf2))],{x:0.5,y:2.74,w:12.33,colW:[4.1,1.8,2.1,1.4,2.93],rowH:0.38,fontSize:10,border:{type:'solid',pt:0.5,color:C.ln}});
-pagedTbl(`Balance sheet by year (${cs})`,'Year-end assets, liabilities, and equity',['',...Y],stRows(BS,0),{maxR:15,rowH:0.34,w0:3.4});
-pagedTbl(`Risk-adjusted range (${cs})`,`2,000 Monte Carlo paths — Median ${cs} ${$(s.cum.md)}, 80% range ${cs} ${$(s.cum.lo)} to ${$(s.cum.hi)}, Loss chance ${(s.cum.pl*100).toFixed(1)}%`,['Year','Plan sales','Sales P10','Sales P50','Sales P90','Plan profit','Profit P10','Profit P50','Profit P90','Loss %'],Y.map((y,i)=>({cells:[y,$(A[i].rev),$(s.rv[i].lo),$(s.rv[i].md),$(s.rv[i].hi),$(A[i].ni),$(s.pf[i].lo),$(s.pf[i].md),$(s.pf[i].hi),(s.pf[i].pl*100).toFixed(0)+'%']})),{hSplit:false,maxR:12,rowH:0.35,w0:0.80,fs:8.8});
-if(x)pagedTbl(`Export plan: ${$(S.cn.t)} tonnes a year`,`Product, durian flesh, whole fruit, machine capacity, and contribution (${cs})`,['Metric',Y[0],Y[1]],x.L.map(l=>({cells:[l[0],$(x.R[0][l[1]]),$(x.R[1][l[1]])]})),{w0:6.3,rowH:0.38,fs:10.5});
-const mixRH=Math.min(0.95,Math.max(0.60,0.15*S.p.length+0.15)),mixMR=Math.max(1,Math.floor(5.0/mixRH));pagedTbl(`Best product mixes (${cs})`,'Top product combinations ranked by profitability, export share, and stability',['Rank','Mix: units a month (share of sales)',`Profit a month (${cs})`,'Export share'],mixes().map((m,k)=>({cells:[['Best','Best next','3rd','4th','5th'][k],S.p.map((p,i)=>p.n+': '+$(m.u[i])+' ('+Math.round(m.sh[i]*100)+'%)').join('\n'),$(m.prof*f),(m.cs*100).toFixed(0)+'%']})),{w0:1.2,rowH:mixRH,maxR:mixMR,fs:9.0,leftCols:[0,1]});
-const blob=await pr.write({outputType:'blob'});await dl('durian-works-plan.pptx',new Blob([blob],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}))}catch(err){if(xm)xm.textContent='Export failed: '+(err&&err.message||err)}}
+const rampNote=`Mfg: ${Y.map((y,i)=>`${y} ${(cpM(i)*100).toFixed(0)}%`).join(' / ')}  |  Trading: ${Y.map((y,i)=>`${y} ${(cpT(i)*100).toFixed(0)}%`).join(' / ')}`;
+pagedTbl(`Three-Year Capacity Ramp-Up Breakdown (${cs})`,`Year 1–3 ramp-up revenue and full-production gross profit`,['Core Product Line',`Price (${cs})`,Y[0]||'Y1',Y[1]||'Y2',Y[2]||'Y3','GM %',`Full Prod GP (${cs})`],[...rTbl,{_bold:true,cells:[tr('Total'),'—',$(r1T),$(r2T),$(r3T),totPRev?(gpT/totPRev*100).toFixed(2)+'%':'0%',$(gpT)]}],{hSplit:false,colW:[3.75,1.15,1.55,1.55,1.55,0.90,1.88],rowH:0.38,fs:9.2,note:rampNote});
+
+const plExec=[{l:tr('Total operating revenue (Sales)'),k:'rev',b:1},{l:tr('Total operating cost (COGS)'),k:'cogs',sg:-1,c:1},{l:tr('Operating gross profit'),k:'gp',b:1},{l:tr('Comprehensive gross margin (%)'),f:m=>m.rev?m.gp/m.rev*100:0,ft:cols=>{const r=cols.reduce((a,b)=>a+b.rev,0),gp=cols.reduce((a,b)=>a+b.gp,0);return r?gp/r*100:0},pct:1},{l:tr('Selling and delivery'),k:'sell',sg:-1},...(S.useThreeExp?[{l:tr('Three expenses & interest (SG&A + Finance)'),k:'txp',sg:-1}]:[]),{l:tr('Total operating expenses'),k:'fix',sg:-1,b:1},{l:tr('Depreciation'),k:'dep',sg:-1},{l:tr('Operating profit (EBIT)'),k:'ebit',b:1,c:1},{l:tr('Loan interest'),k:'int',sg:-1},{l:`Tax (${g.tx}%)`,k:'tax',sg:-1},{l:tr('Net profit attributable to parent'),k:'ni',b:1,c:1}];
+pagedTbl(`${tr('Profit and loss')} (${cs})`,`${coName(S.co)} — ${S.hz}Y`,['',...Y,tr('Total')],stRows(plExec,1),{w0:3.63,rowH:0.36,fs:9.5});
+
+const oxFullRows=[...g.ox.map((o,i)=>{const vals=A.map(m=>-(m['x'+i]||0)),tot=vals.reduce((a,b)=>a+b,0),rule=`(${cs} ${$(o.amt*f)}/mo${o.pct?` + ${o.pct}%`:''}, ${o.inf||0}% inf)`;return{cells:[`${o.n} ${rule}`,...vals.map($),$(tot)]}}),{_bold:true,cells:[tr('Total operating expenses'),...A.map(m=>$(-m.fix)),$(-sum('fix'))]}];
+pagedTbl(`${tr('Operating expenses')} (${cs})`,'Monthly base, % of sales, annual inflation rule, and yearly operating expenses',['Expense Item & Rule',...Y,tr('Total')],oxFullRows,{w0:3.73,rowH:0.35,fs:9.0});
+
+pagedTbl(`${tr('Cash Flow Statement — Direct Waterfall')} (${cs})`,`AR ${g.ard}d • AP ${g.apd}d • Inv ${g.invd}d — ${coName(S.co)}`,['',...Y,tr('Total')],stRows(cfRows('direct'),1),{w0:4.00,rowH:0.34,fs:9.2,note:`Balance as of period end (${cs} ${$(endCash)}) ties 100% to Balance Sheet Cash.`});
+
+const bsRows=getBS().map(r=>r.h?{_sub:true,cells:[r.h,...Y.map(()=>'')]}:stRows([r],0)[0]);
+pagedTbl(`${tr('Balance sheet')} (${cs})`,tr('Balance sheet balances in every month.'),['',...Y],bsRows,{w0:3.58,rowH:0.36,fs:9.5});
+
+const plTotal=A.reduce((a,b)=>a+b.ni,0);
+sl=pr.addSlide();dec(sl,`${tr('Risk forecast')} (${cs})`,`2,000 Monte Carlo paths — ${coName(S.co)}`);
+kpiRow(sl,[{v:$(s.cum.md),l:`Median ${S.hz}Y (${cs})`},{v:`${$(s.cum.lo)} to ${$(s.cum.hi)}`,l:`80% range (${cs})`},{v:`${plTotal?Math.round((1-s.cum.md/plTotal)*100):0}%`,l:`Haircut vs plan`},{v:`${(s.cum.pl*100).toFixed(1)}%`,l:'Chance of loss',neg:s.cum.pl>0.05}],1.02);
+callout(sl,`Tail risk: P5 worst-case ${S.hz}Y profit ${cs} ${$(s.cum.p5)}; TVaR ${cs} ${$(s.cum.tv)}.`,s.cum.p5<0?C.rd:C.go,2.06,0.42);
+sl.addShape(pr.ShapeType.rect,{x:0.5,y:2.62,w:6.02,h:4.40,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
+sl.addText(`${tr('Sales')} (${cs})`,{x:0.65,y:2.70,w:5.7,h:0.28,fontSize:11,bold:true,color:C.ink,fontFace:FF});
+sl.addImage({data:chartImg([{n:'P10–P90',band:[s.rv.map(v=>v.lo),s.rv.map(v=>v.hi)],c:'#3F6B3A'},{n:'Median',d:s.rv.map(v=>v.md),c:'#3F6B3A'},{n:'Plan',d:A.map(a=>a.rev),c:'#B8860B',dash:1}],Y,5.78,3.92),x:0.62,y:3.02,w:5.78,h:3.92});
+sl.addShape(pr.ShapeType.rect,{x:6.81,y:2.62,w:6.02,h:4.40,fill:{color:C.sf},line:{color:C.ln,width:0.75}});
+sl.addText(`${tr('Net profit')} (${cs})`,{x:6.96,y:2.70,w:5.7,h:0.28,fontSize:11,bold:true,color:C.ink,fontFace:FF});
+sl.addImage({data:chartImg([{n:'P10–P90',band:[s.pf.map(v=>v.lo),s.pf.map(v=>v.hi)],c:'#3F6B3A'},{n:'Median',d:s.pf.map(v=>v.md),c:'#3F6B3A'},{n:'Plan',d:A.map(a=>a.ni),c:'#B8860B',dash:1}],Y,5.78,3.92),x:6.93,y:3.02,w:5.78,h:3.92});
+
+pagedTbl(`${tr('Year by year')} (${cs})`,`2,000 Monte Carlo paths`,['Year','Plan sales','Sales P10','Sales P50','Sales P90','Plan profit','Profit P10','Profit P50','Profit P90','Loss %'],Y.map((y,i)=>({cells:[y,$(A[i].rev),$(s.rv[i].lo),$(s.rv[i].md),$(s.rv[i].hi),$(A[i].ni),$(s.pf[i].lo),$(s.pf[i].md),$(s.pf[i].hi),(s.pf[i].pl*100).toFixed(0)+'%']})),{hSplit:false,colW:[0.75,1.35,1.35,1.35,1.35,1.35,1.35,1.35,1.35,0.78],rowH:0.38,fs:8.8});
+
+if(S.expSupply){
+  pagedTbl(`${tr('Malaysia Durian Production Data Analysis (2014–2035)')} — Historical`,'DOSM & KPKM historical total output & 36% Musang King share (MT)',['Year','Total Durian (MT)','YoY Growth','Est. MK (36% MT)','Method / Notes'],SUPPLY_HIST.map(r=>({cells:[String(r.y),r.tot,r.yoy,'~'+$(r.mk),r.note||'DOSM']})) ,{hSplit:false,colW:[1.10,2.20,1.60,2.20,5.23],leftCols:[0,4],rowH:0.36,fs:9.2});
+  const sY=+g.start.slice(0,4),yPct=(S.cn.y||40)/100,pDem=yr=>{const yi=yr-sY;if(yi<0||yi>=S.hz)return null;const gf=Math.pow(1+g.gr/100,yi);return S.p.reduce((a,p,i)=>a+pU[i]*(p.ramp==='tr'?cpT(yi):cpM(yi))*gf*(p.flesh||0),0)/1000/yPct};
+  pagedTbl(`10-Year Musang King Forecast vs Plan Demand (2025–2035)`,'Justifying P&L sales volumes & cost assumptions against Malaysia supply capacity',['Year','Forecast MK (MT)','Plan Demand','% MK Crop','Structural Supply Driver'],SUPPLY_FCST.map(r=>{const pd=pDem(r.y);return{cells:[String(r.y),r.rng,pd!=null?$(pd)+' t':'—',pd!=null?(pd/r.mid*100).toFixed(1)+'%':'—',r.drv]}}),{hSplit:false,colW:[0.90,2.05,1.55,1.30,6.53],leftCols:[0,4],rowH:0.38,fs:9.0,note:'Drivers: 2015-2020 planting boom maturing, 100 fruits/tree by yr 10, 36% MK share (+8-12%/yr), Canker & Saturation risk.'});
+}
+
+if(x){const [xa,xb]=x.R;pagedTbl(`${tr('Export plan')}: ${$(S.cn.t)} Tonnes / Year (${cs})`,`Target export share of national crop`,['Metric',Y[0]||'Y1',Y[1]||'Y2'],[...x.L.map(l=>({cells:[l[0],$(xa[l[1]]),$(xb[l[1]])]})),{cells:['Share of national MK crop',(xa.sh*100).toFixed(1)+'%',(xb.sh*100).toFixed(1)+'%']},{cells:['Capacity needed vs now',xa.mu.toFixed(1)+'x',xb.mu.toFixed(1)+'x']}],{hSplit:false,colW:[6.73,2.80,2.80],rowH:0.36,fs:9.8});
+pagedTbl(`${tr('Export plan')} — ${Y[1]||'Y2'} (${cs})`,'By product allocation',['Product','Export (t)','Total (t)','Units / mo','Flesh (t)','Hours / mo',`Sales (${cs})`,`Contrib. (${cs})`],xb.r.map(r=>({cells:[r.n,$(r.ct),$(r.tot),$(r.un/12),$(r.fl),$(r.hr/12),$(r.rev*f),$(r.pf*f)]})),{hSplit:false,colW:[3.53,1.05,1.05,1.35,1.05,1.05,1.65,1.60],rowH:0.38,fs:9.2})}
+
+const mxs=mixes();
+if(mxs.length)pagedTbl(`${tr('Best mixes for your priorities')} (${cs})`,'Ranked by profit, export share & stability',['Rank','Mix (units / mo)',`Profit / mo (${cs})`,'Export','Cap.','Score'],mxs.map((m,k)=>({cells:[['Best','Best next','3rd best','4th best','5th best'][k],S.p.map((p,i)=>p.n+': '+$(m.u[i])+' ('+Math.round(m.sh[i]*100)+'%)').join('\n'),$(m.prof*f),(m.cs*100).toFixed(0)+'%',Math.round(m.hrs/g.cap*100)+'%',(m.sco*100).toFixed(0)]})),{hSplit:false,maxR:3,colW:[1.05,6.83,1.75,0.90,0.90,0.90],leftCols:[0,1],rowH:0.38,fs:8.8});
+
+const actEntered=S.a.filter(a=>a.rev!==''||a.cost!=='').length;
+if(actEntered)pagedTbl(`${tr('Actual vs plan progress (first 12 months)')} (${cs})`,`${actEntered} month(s) recorded`,['Month','Plan sales','Actual sales','Variance','Plan costs','Actual costs','Variance','Actual profit'],S.a.map((a,i)=>{const m=M[i],pm=m.rev,pc=(m.cogs+m.sell+m.fix),has=a.rev!=='',hc=a.cost!=='',ar=has?+a.rev*f:0,acv=hc?+a.cost*f:0;return{cells:[ml[i],$(pm),has?$(ar):'—',has?$(ar-pm):'—',$(pc),hc?$(acv):'—',hc?$(pc-acv):'—',has&&hc?$(ar-acv):'—']}}),{hSplit:false,colW:[1.43,1.60,1.60,1.50,1.60,1.60,1.50,1.50],rowH:0.35,fs:9.0});
+
+pagedTbl(`${tr('Business assumptions')} (${cs})`,'Working capital days, cost/price drivers, opening balances, and FX rates',['Parameter','Value','Parameter','Value'],[
+  {cells:['Start month',g.start,tr('Opening cash'),`${cs} ${$(g.cash0*f)}`]},
+  {cells:['Selling & delivery',g.sp+'%','Opening receivables',`${cs} ${$(g.ar0*f)}`]},
+  {cells:['Tax rate (Nansha)',g.tx+'%','Opening inventory',`${cs} ${$(g.inv0*f)}`]},
+  {cells:[tr('Customer payment days'),g.ard+' days','Opening payables',`${cs} ${$(g.ap0*f)}`]},
+  {cells:[tr('Inventory days (of cost)'),g.invd+' days','Fixed assets (net)',`${cs} ${$(g.fa0*f)}`]},
+  {cells:[tr('Farmer payment days'),g.apd+' days','Base set-up capex',`${cs} ${$(g.capex*f)}`]},
+  {cells:['Depreciation (% / yr)',g.dr+'%','Opening loan & rate',`${cs} ${$(g.loan0*f)} @ ${g.ir}%/yr`]},
+  {cells:['Active FX (1 MYR =)',Object.keys(S.rates).filter(k=>k!=='MYR').map(k=>`${k} ${S.rates[k]}`).join(' • '),'FX benchmark date',S.rd]}
+],{hSplit:false,colW:[3.10,3.06,3.10,3.07],leftCols:[0,1,2,3],rowH:0.38,fs:9.5});
+
+const blob=await pr.write({outputType:'blob'});await dl('durian-works-plan.pptx',new Blob([blob],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));if(xm)xm.textContent=`Exported ${slideNum} slides to durian-works-plan.pptx`}catch(err){if(xm)xm.textContent='Export failed: '+(err&&err.message||err)}}
 render();
 </script></body></html>
