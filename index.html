@@ -37,6 +37,22 @@ svg{width:100%;height:auto}svg text{fill:var(--mu);font-size:11px}
 .lg{display:flex;gap:16px;font-size:13px;color:var(--mu);flex-wrap:wrap}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .pb{height:10px;background:var(--ln);border-radius:5px;overflow:hidden}.pb div{height:100%;background:var(--ac)}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+@media print{
+  @page{size:A4 portrait;margin:14mm 12mm 14mm 12mm}
+  html,body{background:#fff !important;color:#111 !important;font-size:10pt !important;line-height:1.45 !important;margin:0 !important;padding:0 !important}
+  #app{max-width:100% !important;width:100% !important;padding:0 !important;margin:0 !important}
+  .top,.top-nav-area,.tabs,.exp-bar,.seg,.ba-no-print,.no-print,button,input,select{display:none !important}
+  .ba-main-title{display:block !important;font-size:20pt !important;font-weight:800 !important;color:#1b3818 !important;margin:0 0 16pt 0 !important;padding-bottom:8pt !important;border-bottom:2pt solid #3F6B3A !important}
+  .ba-card{display:block !important;background:#fff !important;border:1pt solid #cbd5c4 !important;border-left:4.5pt solid #3F6B3A !important;border-radius:5pt !important;padding:9pt 11pt !important;margin:0 0 11pt 0 !important;page-break-inside:avoid !important;break-inside:avoid !important;box-shadow:none !important}
+  .ba-card h3{font-size:11.5pt !important;font-weight:800 !important;color:#111 !important;margin:2pt 0 4pt 0 !important}
+  .ba-card p{font-size:9.5pt !important;line-height:1.46 !important;color:#222 !important;margin:0 !important;text-align:justify !important}
+  .ba-card-meta{display:flex !important;align-items:center !important;gap:5pt !important;flex-wrap:wrap !important;margin-bottom:4pt !important}
+  .ba-tag-num{background:#3F6B3A !important;color:#fff !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;font-size:8pt !important;font-weight:800 !important;padding:1.5pt 5pt !important;border-radius:3pt !important}
+  .ba-tag-cat{background:#f0f4ec !important;color:#445540 !important;border:0.5pt solid #cbd5c4 !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;font-size:8pt !important;font-weight:600 !important;padding:1.5pt 5pt !important;border-radius:3pt !important}
+  .ba-tag-std{background:#fffcf2 !important;color:#8f6900 !important;border:0.5pt solid #e6d396 !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;font-size:8pt !important;font-weight:700 !important;padding:1.5pt 5pt !important;border-radius:3pt !important}
+  .ba-val-box{background:#f8faf5 !important;border:0.5pt solid #cbd5c4 !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;border-radius:4pt !important;padding:2.5pt 7pt !important;text-align:right !important;font-size:8.5pt !important}
+  .ba-val-box b{color:#2b5426 !important;font-size:9.5pt !important}
+}
 </style></head><body><div id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -305,7 +321,9 @@ zh:{
 'Basis & Assumptions':'编制基础与核心假设 (Big 4 审计级)',
 'Basis & Assumption':'编制基础与假设说明',
 'Big 4 Audit & Technical Memorandum':'四大会计师事务所审计与技术备忘录',
-'Financial Model Basis & Key Assumptions Memorandum':'财务模型编制基础与核心关键假设备忘录'
+'Financial Model Basis & Key Assumptions Memorandum':'财务模型编制基础与核心关键假设备忘录',
+'Financial Model Basis & Key Assumptions':'财务模型编制基础与核心关键假设',
+'Export or Print to PDF':'导出或打印为 PDF'
 },
 ms: {
 'Malaysia-China Nansha Cooperation':'Kerjasama Malaysia–China Nansha',
@@ -498,7 +516,9 @@ ms: {
 'Basis & Assumptions':'Asas & Andaian Unjuran (Standard Big 4)',
 'Basis & Assumption':'Asas & Andaian Unjuran',
 'Big 4 Audit & Technical Memorandum':'Memorandum Audit & Teknikal Big 4',
-'Financial Model Basis & Key Assumptions Memorandum':'Memorandum Asas & Andaian Utama Model Kewangan'
+'Financial Model Basis & Key Assumptions Memorandum':'Memorandum Asas & Andaian Utama Model Kewangan',
+'Financial Model Basis & Key Assumptions':'Asas & Andaian Utama Model Kewangan',
+'Export or Print to PDF':'Eksport atau Cetak ke PDF'
 }};
 const tr=k=>(S&&S.lang&&S.lang!=='en'&&TX[S.lang]&&TX[S.lang][k])?TX[S.lang][k]:k;
 const trC=k=>tr(k).replace(/\bRM\b/g,CS());
@@ -658,7 +678,7 @@ function inputs(){const g=S.g,on=S.useSpec,ph2=S.usePhase2,f=FX(),cs=CS(),rr=rmb
 const detCols=[['kg','Net kg per unit',0],['flesh','Flesh kg per unit',0],['oth',`Other cost per unit (${cs})`,1],['hrs','Machine hours per unit',0],['max','Max demand',0],['exp','Export share of sales (%)',0]],dim=on?'':'opacity:.42';
 const coOpts=(cur)=>S.cos.map(c=>`<option value="${c.id}" ${cur===c.id?'selected':''}>${c.n}</option>`).join('');
 let s=`<div class="box" style="margin-top:16px"><b>${tr('Causal Factors Driving P&L, Cash Flow & Risk')}</b><p class="s" style="margin:4px 0 0">1) <b>Product Volumes, Ex-Factory Prices, Gross Margin % &amp; Exchange Service Fees</b> + <b>Capacity Ramp-Up %</b> generate P&amp;L Sales and COGS. 2) <b>Product Mix &amp; Optional Supply/TAM Ceilings</b> calibrate volume &amp; export shares. 3) <b>Operating Expenses (% of sales + monthly base + inflation)</b> drive EBITDA. 4) <b>AR / AP / Inventory Days, Capex &amp; Shareholder Capital Flow</b> convert P&amp;L into Cash Flow. 5) <b>Malaysia Durian Production Analysis (2014–2035)</b> &amp; shock events govern Monte Carlo Risk.</p></div>
-<div style="display:flex;justify-content:space-between;align-items:center;background:var(--sf);border:1px solid var(--ac);border-radius:10px;padding:12px 14px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,0.04)"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">📑</span><div><b style="font-size:15px">${tr('Basis & Assumption')} (${tr('Big 4 Audit & Technical Memorandum')})</b><p class="s" style="margin:2px 0 0">25 comprehensive parameters with 4 to 5 sentence Big 4 accounting firm justifications for every % and figure.</p></div></div><button class="on" style="white-space:nowrap;padding:7px 14px;font-weight:700" onclick="S.tab=10;save();render()">📑 ${tr('Basis & Assumption')}</button></div>
+<div class="ba-no-print no-print" style="display:flex;justify-content:space-between;align-items:center;background:var(--sf);border:1px solid var(--ac);border-radius:10px;padding:12px 14px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,0.04)"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">📑</span><div><b style="font-size:15px">${tr('Basis & Assumption')} (${tr('Big 4 Audit & Technical Memorandum')})</b><p class="s" style="margin:2px 0 0">25 comprehensive parameters with 4 to 5 sentence Big 4 accounting firm justifications for every % and figure.</p></div></div><button class="on" style="white-space:nowrap;padding:7px 14px;font-weight:700" onclick="S.tab=10;save();render()">📑 ${tr('Basis & Assumption')}</button></div>
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 10px"><h2 style="margin:0">${tr('Products (100% Full Production Baseline)')}</h2><button class="${on?'on':''}" onclick="S.useSpec=!S.useSpec;save();render()">Detailed Specs (Net kg onwards): ${on?'ON':'OFF'}</button></div><p class="s" style="margin-bottom:8px">All monetary figures are displayed and entered in ${cs}. ${on?'Detailed Specs are ON — Flesh kg, Other cost, and Machine hours are factored into the financial projection.':'Detailed Specs are OFF — Cost of sales is auto-calculated from Price and Gross Margin %. Net kg onwards are not factored into the financial projection.'}</p><div class="sc"><table><tr><th>${tr('Name')}</th><th>${tr('Entity')}</th><th>Price (${cs})</th><th>${tr('Gross Margin %')}</th><th>Cost of Sales (${cs})</th><th>Full Prod. Units / Year</th><th>Full Prod. Revenue / Year (${cs})</th><th>${tr('Ramp Type')}</th>${detCols.map(d=>`<th style="${dim}">${d[1]}</th>`).join('')}<th></th></tr>`;
 let totRev=0,totGp=0,y1T=0,y2T=0,y3T=0;const cpM=i=>(g.capPct&&g.capPct[i]!==undefined?g.capPct[i]:100)/100,cpT=i=>(g.trPct&&g.trPct[i]!==undefined?g.trPct[i]:cpM(i)*100)/100;
 let rRows='',entCount=0;S.p.forEach((p,i)=>{const pco=p.co||S.cos[0]?.id||'mfg';if(S.co!=='all'&&pco!==S.co)return;entCount++;const dp=prRM(p)*f,cos=ucost(p)*f,rev=dp*p.units,gp=rev*((p.gm??50)/100),k0=p.ramp==='tr'?cpT(0):cpM(0),k1=p.ramp==='tr'?cpT(1):cpM(1),k2=p.ramp==='tr'?cpT(2):cpM(2),isRet=/2a\.|2c\.|3\./i.test(p.n),paused=ex.serviceOnly&&p.ramp==='tr'&&pco==='cex';if(!paused){totRev+=rev;totGp+=gp;y1T+=rev*k0;y2T+=rev*k1;y3T+=rev*k2}
@@ -1111,11 +1131,17 @@ function getAssumptionsData(){
 }
 function getAssumptionsMemoText(){
   const data=getAssumptionsData(),cs=CS();
-  let txt=`================================================================================\nFINANCIAL MODEL BASIS & KEY ASSUMPTIONS MEMORANDUM\nMalaysia-China Nansha Cooperation Financial Projection\nBig 4 Accounting Firm Peer Review Grade • IFRS, CAS & IAS Compliant\nEntity: ${coName(S.co)} | Currency: ${cs} | Projection Start: ${S.g.start}\n================================================================================\n\n`;
+  let txt=`================================================================================\nFINANCIAL MODEL BASIS & KEY ASSUMPTIONS\nMalaysia-China Nansha Cooperation Financial Projection\nEntity: ${coName(S.co)} | Currency: ${cs} | Projection Start: ${S.g.start}\n================================================================================\n\n`;
   data.forEach(item=>{
     txt+=`--------------------------------------------------------------------------------\nASSUMPTION ${String(item.id).padStart(2,'0')}: ${item.title.toUpperCase()}\nCategory: ${item.catName} | Benchmark: ${item.std}\nLive Model Value: ${item.val}\n--------------------------------------------------------------------------------\n${item.p}\n\n`;
   });
   return txt;
+}
+function exportAssumptionsPDF(){
+  const prevTitle=document.title;
+  document.title='Financial Model Basis & Key Assumptions';
+  window.print();
+  setTimeout(()=>{document.title=prevTitle},1500);
 }
 function copyAssumptionsMemo(){
   const txt=getAssumptionsMemoText();
@@ -1154,27 +1180,26 @@ function basisAssumptionsView(){
     }
     return true;
   });
-  let h=`<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin:18px 0 10px">
+  let h=`<div class="ba-header-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0 14px">
     <div>
-      <h2 style="margin:0;font-size:24px;display:flex;align-items:center;gap:8px">📑 ${tr('Financial Model Basis & Key Assumptions Memorandum')}</h2>
-      <p class="s" style="margin:4px 0 0;font-size:14px"><b>Big 4 Accounting Firm Peer Review Grade</b> • Compliant with <b>IFRS 15, IAS 2, IAS 16, IAS 21, IAS 41, IVS 105 &amp; CAS</b> Standards • Active Entity: <b>${coName(S.co)}</b> (${cs})</p>
+      <h2 class="ba-main-title" style="margin:0;font-size:24px;font-weight:800;color:var(--ink)">${tr('Financial Model Basis & Key Assumptions')}</h2>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button class="on" style="display:inline-flex;align-items:center;gap:6px" onclick="copyAssumptionsMemo()">📋 Copy Full Audit Memo</button>
-      <button style="display:inline-flex;align-items:center;gap:6px" onclick="window.print()">🖨️ Print / PDF</button>
-      <button onclick="S.tab=4;save();render()">⚙ Adjust in Inputs &amp; Pricing</button>
+    <div class="ba-no-print no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="on" style="display:inline-flex;align-items:center;gap:6px" onclick="copyAssumptionsMemo()">📋 Copy Memo</button>
+      <button style="display:inline-flex;align-items:center;gap:6px" onclick="exportAssumptionsPDF()">🖨️ ${tr('Export or Print to PDF')}</button>
+      <button onclick="S.tab=4;save();render()">⚙ Adjust Inputs</button>
     </div>
   </div>`;
   if(S._baToast){
-    h+=`<div class="al ok" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><span>✓ <b>${S._baToast}</b></span><button style="padding:2px 8px;font-size:12px" onclick="S._baToast=null;render()">Dismiss</button></div>`;
+    h+=`<div class="al ok ba-no-print no-print" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><span>✓ <b>${S._baToast}</b></span><button style="padding:2px 8px;font-size:12px" onclick="S._baToast=null;render()">Dismiss</button></div>`;
   }
-  h+=`<div class="kp" style="margin-bottom:14px">
+  h+=`<div class="kp ba-no-print no-print" style="margin-bottom:14px">
     <div><b>25</b><span>Technical Parameters Detailed</span></div>
     <div><b>100% Balanced</b><span>P&amp;L, Cash Flow &amp; Balance Sheet Invariant</span></div>
     <div><b>15.0% CIT</b><span>Nansha GBA Preferential Tax Incentive</span></div>
     <div><b>43 Days</b><span>Net Cash Conversion Cycle (30d AR + 20d Inv − 7d AP)</span></div>
   </div>
-  <div class="box" style="margin-bottom:16px">
+  <div class="box ba-no-print no-print" style="margin-bottom:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
       <div class="seg" role="group" aria-label="Assumption categories">
         ${cats.map(c=>`<button class="${curCat===c.id?'on':''}" style="font-size:12.5px;padding:5px 10px" onclick="S._baCat='${c.id}';save();render()">${c.l}</button>`).join('')}
@@ -1186,20 +1211,20 @@ function basisAssumptionsView(){
     <p class="s" style="margin:0">Each parameter below includes an authoritative <b>4 to 5 sentence justification</b> satisfying Big 4 financial advisory, M&amp;A due diligence, and statutory audit standards. Current Live Model Values reflect your active entries dynamically.</p>
   </div>`;
   if(!filtered.length){
-    h+=`<div class="box" style="text-align:center;padding:32px 16px;color:var(--mu)"><p style="margin:0 0 8px;font-size:16px">No assumptions match your search "${escH(kw)}" in category "${curCat}".</p><button onclick="S._baKw='';S._baCat='all';render()">Reset Filters</button></div>`;
+    h+=`<div class="box ba-card" style="text-align:center;padding:32px 16px;color:var(--mu)"><p style="margin:0 0 8px;font-size:16px">No assumptions match your search "${escH(kw)}" in category "${curCat}".</p><button class="ba-no-print no-print" onclick="S._baKw='';S._baCat='all';render()">Reset Filters</button></div>`;
   }else{
     filtered.forEach(it=>{
-      h+=`<div class="box" style="margin-bottom:14px;border-left:4px solid var(--ac);position:relative">
+      h+=`<div class="box ba-card" style="margin-bottom:14px;border-left:4px solid var(--ac);position:relative">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:8px">
           <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-              <span style="background:var(--ac);color:var(--on);font-size:11px;font-weight:800;padding:2px 8px;border-radius:4px;letter-spacing:0.5px">ASSUMPTION ${String(it.id).padStart(2,'0')}</span>
-              <span style="background:var(--bg);border:1px solid var(--ln);color:var(--mu);font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:4px">${it.catName}</span>
-              <span style="background:var(--sf);border:1px solid var(--go);color:var(--go);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px">${it.std}</span>
+            <div class="ba-card-meta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+              <span class="ba-tag-num" style="background:var(--ac);color:var(--on);font-size:11px;font-weight:800;padding:2px 8px;border-radius:4px;letter-spacing:0.5px">ASSUMPTION ${String(it.id).padStart(2,'0')}</span>
+              <span class="ba-tag-cat" style="background:var(--bg);border:1px solid var(--ln);color:var(--mu);font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:4px">${it.catName}</span>
+              <span class="ba-tag-std" style="background:var(--sf);border:1px solid var(--go);color:var(--go);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px">${it.std}</span>
             </div>
             <h3 style="margin:2px 0 0;font-size:16px;font-weight:800;color:var(--ink)">${it.title}</h3>
           </div>
-          <div style="background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:4px 10px;font-size:12px;text-align:right">
+          <div class="ba-val-box" style="background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:4px 10px;font-size:12px;text-align:right">
             <span style="color:var(--mu);display:block;font-size:10px;text-transform:uppercase;letter-spacing:0.5px">Current Live Model Value</span>
             <b style="color:var(--ac);font-size:13px">${it.val}</b>
           </div>
@@ -1208,7 +1233,7 @@ function basisAssumptionsView(){
       </div>`;
     });
   }
-  h+=`<div class="box" style="margin-top:20px;background:var(--sf);border-color:var(--ln)">
+  h+=`<div class="box ba-no-print no-print" style="margin-top:20px;background:var(--sf);border-color:var(--ln)">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div>
         <b>Need to customize or stress-test these baseline parameters?</b>
@@ -1226,7 +1251,7 @@ function basisAssumptionsView(){
 function render(){if(S.tab>=11||S.tab<0)S.tab=0;const y=scrollY,vv=[overview,()=>plp()+stat(plRows(),1,'','rev'),()=>cfp()+stat(cfRows(),1,cfStatExtra(),(S.cfMode||'direct')==='direct'?'totAvail':'rev'),()=>stat(getBS(),0,'','ta')+bchk(),()=>inputs()+pricing(),mix,risk,act,china,groupEquity,basisAssumptionsView][S.tab]();
 const xlIcon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 11v8" stroke="var(--ac)"/></svg>`;
 const ppIcon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M8 12V9M12 12V8M16 12v-2" stroke="var(--rd)"/></svg>`;
-document.getElementById('app').innerHTML=`<div class="top"><div class="top-head"><div><h1>${tr('Malaysia-China Nansha Cooperation')}</h1><p class="s">${S.hz}-year plan from ${S.g.start.slice(0,4)} • ${coName(S.co)} (${CS()})</p></div><div class="exp-bar"><button class="icon-btn" onclick="xl()" title="${tr('Export to Excel (.xlsx)')}" aria-label="${tr('Export to Excel (.xlsx)')}">${xlIcon}</button><button class="icon-btn" onclick="pp()" title="${tr('Export to PowerPoint / Canva (.pptx)')}" aria-label="${tr('Export to PowerPoint / Canva (.pptx)')}">${ppIcon}</button></div></div><div class="seg" role="group" aria-label="Window"><button class="${S.hz==5?'on':''}" onclick="S.hz=5;save();render()">${tr('5-year plan and forecast')}</button><button class="${S.hz==10?'on':''}" onclick="S.hz=10;save();render()">${tr('10-year forecast')}</button><select aria-label="Currency" onchange="S.ccy=this.value;save();render()">${Object.keys(S.rates).map(k=>`<option value="${k}" ${k==S.ccy?'selected':''}>${k=='MYR'?'RM (MYR)':k=='CNY'?'RMB (CNY)':k}</option>`).join('')}</select><select aria-label="Language" onchange="S.lang=this.value;save();render()"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="zh" ${S.lang==='zh'?'selected':''}>简体中文</option><option value="ms" ${S.lang==='ms'?'selected':''}>Bahasa Malaysia</option></select><span id="xm" class="s"></span></div><div style="padding-top:2px"><div style="font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Principal Activity / Company')}</div><div class="seg"><button class="${S.co==='all'?'on':''}" onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button>${S.cos.map(c=>`<button class="${S.co===c.id?'on':''}" onclick="S.co='${c.id}';save();render()" title="${c.act}">${c.n}</button>`).join('')}<button class="${S.tab==9?'on':''}" style="margin-left:auto" onclick="S.tab=9;save();render()">⚙ ${tr('Manage Entities & Equity')}</button></div></div></div><div style="margin:14px 0 6px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Financial Projection')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[0,1,2,3,9].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}</div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Assumptions / Input')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[4,10,5,6].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='opt'?'on':''}" style="margin-left:auto" onclick="S.scn='opt';save();render()">${tr('Applied mix')}</button></div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Actual vs Plan')}</div><div class="tabs" style="margin:0;border-bottom:1px solid var(--ln);padding-bottom:10px">${[7,8].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='cur'?'on':''}" style="margin-left:auto" onclick="S.scn='cur';save();render()">${tr('Current plan')}</button></div></div>${vv}`;scrollTo(0,y)}
+document.getElementById('app').innerHTML=`<div class="top ba-no-print no-print"><div class="top-head"><div><h1>${tr('Malaysia-China Nansha Cooperation')}</h1><p class="s">${S.hz}-year plan from ${S.g.start.slice(0,4)} • ${coName(S.co)} (${CS()})</p></div><div class="exp-bar"><button class="icon-btn" onclick="xl()" title="${tr('Export to Excel (.xlsx)')}" aria-label="${tr('Export to Excel (.xlsx)')}">${xlIcon}</button><button class="icon-btn" onclick="pp()" title="${tr('Export to PowerPoint / Canva (.pptx)')}" aria-label="${tr('Export to PowerPoint / Canva (.pptx)')}">${ppIcon}</button></div></div><div class="seg" role="group" aria-label="Window"><button class="${S.hz==5?'on':''}" onclick="S.hz=5;save();render()">${tr('5-year plan and forecast')}</button><button class="${S.hz==10?'on':''}" onclick="S.hz=10;save();render()">${tr('10-year forecast')}</button><select aria-label="Currency" onchange="S.ccy=this.value;save();render()">${Object.keys(S.rates).map(k=>`<option value="${k}" ${k==S.ccy?'selected':''}>${k=='MYR'?'RM (MYR)':k=='CNY'?'RMB (CNY)':k}</option>`).join('')}</select><select aria-label="Language" onchange="S.lang=this.value;save();render()"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="zh" ${S.lang==='zh'?'selected':''}>简体中文</option><option value="ms" ${S.lang==='ms'?'selected':''}>Bahasa Malaysia</option></select><span id="xm" class="s"></span></div><div style="padding-top:2px"><div style="font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Principal Activity / Company')}</div><div class="seg"><button class="${S.co==='all'?'on':''}" onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button>${S.cos.map(c=>`<button class="${S.co===c.id?'on':''}" onclick="S.co='${c.id}';save();render()" title="${c.act}">${c.n}</button>`).join('')}<button class="${S.tab==9?'on':''}" style="margin-left:auto" onclick="S.tab=9;save();render()">⚙ ${tr('Manage Entities & Equity')}</button></div></div></div><div class="top-nav-area ba-no-print no-print" style="margin:14px 0 6px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Financial Projection')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[0,1,2,3,9].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}</div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Assumptions / Input')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[4,10,5,6].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='opt'?'on':''}" style="margin-left:auto" onclick="S.scn='opt';save();render()">${tr('Applied mix')}</button></div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Actual vs Plan')}</div><div class="tabs" style="margin:0;border-bottom:1px solid var(--ln);padding-bottom:10px">${[7,8].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='cur'?'on':''}" style="margin-left:auto" onclick="S.scn='cur';save();render()">${tr('Current plan')}</button></div></div>${vv}`;scrollTo(0,y)}
 function cnc(){const P=S.p,g=S.g,c=S.cn,u=S.scn=='opt'&&S.mu&&S.mu.length==P.length?S.mu:P.map(p=>p.units),sm=sim(),w=P.map((p,i)=>u[i]*(p.kg||0)*p.exp/100),W=w.reduce((a,b)=>a+b,0);if(!W)return null;
 const pl=f=>P.map((p,i)=>{const ct=c.t*f*w[i]/W,tot=p.exp?ct/(p.exp/100):0,un=tot*1000/(p.kg||1);return{n:p.n,ct,tot,un,fl:un*p.flesh/1000,hr:un*p.hrs,rev:un*pe(p),pf:un*cmu(p)}});
 const R=[c.r/100,1].map((f,y)=>{const r=pl(f),s=k=>r.reduce((a,b)=>a+b[k],0),fr=s('fl')/(c.y/100),cp=g.cap*Math.pow(1+g.cg/100,y);return{r,ct:s('ct'),tot:s('tot'),fl:s('fl'),fr,fb:fr/sm.f10,hr:s('hr')/12,cp,mu:s('hr')/12/cp,rev:s('rev')*FX(),pf:s('pf')*FX(),sh:fr/c.sup[y]}});
@@ -1312,6 +1337,8 @@ add('Supply Analysis',supSh)}
 add('Products',[['Product',tr('Entity'),'Price ('+cs+')','Gross Margin %','Cost of Sales ('+cs+')','Units a year','Total Revenue / Year ('+cs+')','Ramp Type','Net kg','Flesh kg','Other cost ('+cs+')','Hours','Max demand','Export %','Profit per unit ('+cs+')'],...S.p.map(p=>[p.n,coName(p.co||S.cos[0]?.id),prRM(p)*f,p.gm??50,ucost(p)*f,p.units,prRM(p)*f*p.units,p.ramp||'mfg',p.kg,p.flesh,p.oth*f,p.hrs,p.max,p.exp,cmu(p)*f]),...(S.ex?.on?[[tr('Commodity Exchange Service Fees (RM+RMB)'),coName('cex'),+(exFeeRM()*f).toFixed(2),100-(+S.ex.costPct||0),+(exFeeRM()*(+S.ex.costPct||0)/100*f).toFixed(2),S.ex.serviceOnly?'Service-Only':'Hybrid (Buy-Sell + Fees)',A[0]?.exRev||0,S.ex.basis==='tr'?'Trading':'All Nansha','','','','','','','']]:[]),['Total ('+cs+')','','','','','',S.p.reduce((a,p)=>a+prRM(p)*f*p.units,0)]]);
 add('3-Yr Ramp-Up',[['Core Product Line','Price ('+cs+')',Y[0]||'Year 1',Y[1]||'Year 2',Y[2]||'Year 3','Gross Margin %','Full Prod GP ('+cs+')'],...S.p.map(p=>{const rv=prRM(p)*f*p.units,k0=p.ramp==='tr'?cpT(0):cpM(0),k1=p.ramp==='tr'?cpT(1):cpM(1),k2=p.ramp==='tr'?cpT(2):cpM(2);return[p.n,prRM(p)*f,rv*k0,rv*k1,rv*k2,p.gm??50,rv*((p.gm??50)/100)]})]);
 if(x)add('Export plan',[['Item',Y[0],Y[1]],...x.L.map(l=>[l[0].replace(/\bRM\b/g,cs),x.R[0][l[1]],x.R[1][l[1]]])]);
+const baList=getAssumptionsData();
+add('Basis & Assumptions',[['Financial Model Basis & Key Assumptions'],['Item No.','Assumption Title','Category','Regulatory / Accounting Standard','Current Live Value','Big 4 Peer Review Justification Memo'],...baList.map(a=>[a.id,a.title,a.catName,a.std,a.val,a.p])]);
 dl('durian-works-plan.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 async function pp(){const xm=document.getElementById('xm');if(xm)xm.textContent='Generating presentation...';try{if(!await ensureLib(()=>typeof PptxGenJS!=='undefined',['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'])){if(xm)xm.textContent='PowerPoint library did not load.';return}
 const M=sc(),A=ann(M),Y=YL(),s=sim(),x=cnc(),pr=new PptxGenJS(),f=FX(),cs=CS(),rr=rmbRate(),g=S.g,FF=S.lang==='zh'?'Microsoft YaHei':'Arial',sum=k=>A.reduce((a,b)=>a+b[k],0);pr.layout='LAYOUT_WIDE';
