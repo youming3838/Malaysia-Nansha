@@ -41,7 +41,13 @@ svg{width:100%;height:auto}svg text{fill:var(--mu);font-size:11px}
   @page{size:A4 portrait;margin:14mm 12mm 14mm 12mm}
   html,body{background:#fff !important;color:#111 !important;font-size:10pt !important;line-height:1.45 !important;margin:0 !important;padding:0 !important}
   #app{max-width:100% !important;width:100% !important;padding:0 !important;margin:0 !important}
-  .top,.top-nav-area,.tabs,.exp-bar,.seg,.ba-no-print,.no-print,button,input,select{display:none !important}
+  .top,.top-nav-area,.tabs,.exp-bar,.seg,.ba-no-print,.no-print,.col-hide-print,button,select{display:none !important}
+  input{display:none !important}
+  table td input{display:inline-block !important;border:none !important;background:transparent !important;padding:0 !important;margin:0 !important;color:#111 !important;width:auto !important;min-width:0 !important;box-shadow:none !important;font-weight:inherit !important;text-align:inherit !important}
+  table td input.nm,table td input.un{text-align:left !important}
+  .sc{overflow:visible !important;border:1pt solid #cbd5c4 !important;border-radius:4pt !important}
+  table{width:100% !important;font-size:8.5pt !important}
+  th,td{position:static !important;white-space:normal !important;padding:4pt 6pt !important;border-bottom:0.5pt solid #cbd5c4 !important;background:transparent !important}
   .ba-main-title{display:block !important;font-size:20pt !important;font-weight:800 !important;color:#1b3818 !important;margin:0 0 16pt 0 !important;padding-bottom:8pt !important;border-bottom:2pt solid #3F6B3A !important}
   .ba-card{display:block !important;background:#fff !important;border:1pt solid #cbd5c4 !important;border-left:4.5pt solid #3F6B3A !important;border-radius:5pt !important;padding:9pt 11pt !important;margin:0 0 11pt 0 !important;page-break-inside:avoid !important;break-inside:avoid !important;box-shadow:none !important}
   .ba-card h3{font-size:11.5pt !important;font-weight:800 !important;color:#111 !important;margin:2pt 0 4pt 0 !important}
@@ -95,7 +101,8 @@ const SUPPLY_FCST=[
   {y:2034,rng:'485,000–590,000',mid:537500,drv:'Steady-state industry; replacement or gradual expansion'},
   {y:2035,rng:'490,000–600,000',mid:545000,drv:'Mature high-volume market; quality & branding differentiate'}
 ];
-const D={scn:'cur',tab:0,yr:0,seed:1,lang:'en',co:'all',cfMode:'direct',showPct:true,expSupply:true,useSpec:false,usePr:false,useThreeExp:false,usePhase2:true,useCapInCF:true,useMktCap:false,useForcedCogs:false,forcedCogsPct:70,eqView:{mode:'all',isolate:false,picked:[]},mktCap:{natPct:15,segPct:5},ex:{on:true,includeInPL:true,serviceOnly:false,basis:'all',rmGrade:1.5,rmChain:2.0,rmbPort:3.5,rmbClear:2.5,costPct:28},w:{p:40,c:40,s:20},tgt:50,pe:-1,tmg:35,hz:5,ccy:'CNY',rates:{MYR:1,CNY:1.62,USD:.2464,EUR:.2227},rd:'CNY and EUR: Bank Negara Malaysia, 24 Nov 2026. USD: 30 Oct 2026.',cn:{t:20000,r:40,y:40,sup:[415000,485000]},mkt:{bakery:20e9,ice:210e9,iceNiche:2.1e9,paste:82e9,whole:100e9},
+const DEF_CAP_COLS={cls:true,eq:true,div:true,ordCap:true,prefCap:true,pRate:true,totInv:true,niSh:true,totDiv:true,stk:true,mult:true};
+const D={scn:'cur',tab:0,yr:0,seed:1,lang:'en',co:'all',cfMode:'direct',showPct:true,expSupply:true,useSpec:false,usePr:false,useThreeExp:false,usePhase2:true,useCapInCF:true,useMktCap:false,useForcedCogs:false,forcedCogsPct:70,eqView:{mode:'all',isolate:false,picked:[]},capCols:{...DEF_CAP_COLS},capColsApplyScreen:true,mktCap:{natPct:15,segPct:5},ex:{on:true,includeInPL:true,serviceOnly:false,basis:'all',rmGrade:1.5,rmChain:2.0,rmbPort:3.5,rmbClear:2.5,costPct:28},w:{p:40,c:40,s:20},tgt:50,pe:-1,tmg:35,hz:5,ccy:'CNY',rates:{MYR:1,CNY:1.62,USD:.2464,EUR:.2227},rd:'CNY and EUR: Bank Negara Malaysia, 24 Nov 2026. USD: 30 Oct 2026.',cn:{t:20000,r:40,y:40,sup:[415000,485000]},mkt:{bakery:20e9,ice:210e9,iceNiche:2.1e9,paste:82e9,whole:100e9},
 cos:DEF_COS,
 g:{start:'2027-01',capPct:[20,50,100,150,200,200,200,200,200,200],trPct:[25,50,100,125,150,150,150,150,150,150],threeExpPct:[14,13,12,11.5,11,11,11,11,11,11],ph2Co:'mfg',ph2Rev:[0,0,100000000,500000000,900000000,900000000,900000000,900000000,900000000,900000000],ph2Cost:[0,0,0,300000000,500000000,500000000,500000000,500000000,500000000,500000000],pidx:[.85,.8,.85,.9,.95,1,1,1,1,1],raw:28,cap:125000,cg:5,fix:55000,dr:10,capex:250000,expCap:null,tgtRev:null,pre:3,buf:3,resPct:10,ox:[{n:'Staff costs',amt:25000,pct:0,inf:4,co:'shared'},{n:'Rent and utilities',amt:8000,pct:0,inf:3,co:'shared'},{n:'Sales and marketing',amt:4000,pct:0,inf:3,co:'shared'},{n:'Professional and admin fees',amt:4000,pct:0,inf:3,co:'shared'},{n:'Insurance',amt:1500,pct:0,inf:3,co:'shared'},{n:'Repairs and maintenance',amt:3000,pct:0,inf:3,co:'mfg'},{n:'Logistics and cold-chain overhead',amt:5000,pct:0,inf:3,co:'shared'},{n:'Licences and certification',amt:1500,pct:0,inf:2,co:'shared'},{n:'Research and development',amt:2000,pct:0,inf:3,co:'mfg'},{n:'Other operating expenses',amt:1000,pct:0,inf:3,co:'shared'}],cfx:[],sp:4,gr:0,pi:0,ci:0,ard:30,invd:20,apd:7,tx:15,cash0:600000,ar0:120000,inv0:60000,ap0:20000,fa0:600000,dep:6000,loan0:300000,ir:6,rep:5000,se:[1,1,1,1,1.1,1.25,1.3,1.15,1,1,1,1]},
 r:{vy:12,vp:12,vf:5,el:.6,ab:8,s0:0,rg:[.85,1,1.12],tm:[[.5,.4,.1],[.2,.6,.2],[.1,.4,.5]],ev:[{n:'Drought or heat stress',pr:15,sv:12},{n:'Heavy rain at flowering',pr:12,sv:12},{n:'Canker disease outbreak',pr:10,sv:20},{n:'Pests and fruit drop',pr:10,sv:8},{n:'China port or protocol disruption',pr:5,sv:35}]},
@@ -107,6 +114,8 @@ if(!S.g.start || S.g.start === '2026-01') S.g.start = '2027-01';S.hz=S.hz||5;S.c
 if(!S.lang)S.lang='en';if(!S.co)S.co='all';if(!S.cfMode)S.cfMode='direct';if(S.showPct===undefined)S.showPct=true;if(S.useForcedCogs===undefined)S.useForcedCogs=false;if(S.forcedCogsPct===undefined)S.forcedCogsPct=70;if(S.expSupply===undefined)S.expSupply=true;
 if(S.useCapInCF===undefined)S.useCapInCF=true;if(S.useMktCap===undefined)S.useMktCap=false;
 if(!S.eqView)S.eqView={mode:'all',isolate:false,picked:[]};
+if(!S.capCols||typeof S.capCols!=='object')S.capCols={...DEF_CAP_COLS};else Object.keys(DEF_CAP_COLS).forEach(k=>{if(S.capCols[k]===undefined)S.capCols[k]=true});
+if(S.capColsApplyScreen===undefined)S.capColsApplyScreen=true;
 if(!S.mktCap)S.mktCap={...D.mktCap};if(!S.ex)S.ex={...D.ex};
 if(!S.cos||!S.cos.length)S.cos=JSON.parse(JSON.stringify(DEF_COS));
 S.cos.forEach((c,ci)=>{if(!c.sh)c.sh=JSON.parse(JSON.stringify(DEF_COS[ci%2].sh));if(c.paidUp===undefined)c.paidUp=2000000;if(c.divPct===undefined)c.divPct=30;if(c.valMult===undefined)c.valMult=8;if(c.valMan===undefined)c.valMan=0;if(c.capShare===undefined)c.capShare=Math.round(100/S.cos.length);if(!c.notes)c.notes='';if(c.useThreeExp===undefined)c.useThreeExp=false;if(!c.threeExpPct)c.threeExpPct=[14,13,12,11.5,11,11,11,11,11,11];if(!c.manualThreeExpPct)c.manualThreeExpPct=c.threeExpPct.slice();if(c.targetOpexPct===undefined)c.targetOpexPct=6;if(!c.opexMode)c.opexMode=c.useThreeExp?'manual':'itemized';if(!Array.isArray(c.opexHistory))c.opexHistory=[];if(c.useForcedCogs===undefined)c.useForcedCogs=false;if(c.forcedCogsPct===undefined)c.forcedCogsPct=70;c.sh.forEach(x=>{if(x.cap===undefined)x.cap=(c.paidUp||0)*(+x.eq||0)/100;if(x.prefCap===undefined)x.prefCap=0;if(x.prefRate===undefined)x.prefRate=x.prefCap>0?8:0;if(!x.prefCls)x.prefCls='Redeemable Preference (RPS)';if(x.prefMult===undefined)x.prefMult=1});const shSum=c.sh.reduce((a,x)=>a+(+x.cap||0)+(+x.prefCap||0),0);if(shSum>0)c.paidUp=shSum});
@@ -952,6 +961,66 @@ function eqDiagramHtml(visRows,f,cs){
     <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W,760)}px;display:block">${pathsSvg}${shSvg}${coSvg}${badgesSvg}</svg></div>
   </div>`;
 }
+function getCapColsState(){const cc=S.capCols||(S.capCols={...DEF_CAP_COLS});Object.keys(DEF_CAP_COLS).forEach(k=>{if(cc[k]===undefined)cc[k]=true});return cc}
+function capColDefs(cs){
+  return [
+    {k:'cls',lbl:tr('Share Class / Role'),shortLbl:'Share Class / Role',ppLbl:tr('Share Class / Role'),ppW:1.25,left:true,
+      td:(r,selIdx,si)=>`<input class="un" value="${escH(r.sh.cls)}" onchange="shEd(${selIdx},${si},'cls',this.value)">`,
+      tot:()=>'—',xl:r=>r.sh.cls,pp:r=>r.sh.cls},
+    {k:'eq',lbl:tr('Ord. Equity %'),shortLbl:'Ord. Equity %',ppLbl:tr('Ord. Equity %'),ppW:0.72,
+      td:(r,selIdx,si)=>`<input type="number" step="0.5" value="${r.sh.eq}" onchange="shEd(${selIdx},${si},'eq',this.value)">`,
+      tot:ct=>ct.eqT.toFixed(1)+'%',xl:r=>r.eq,pp:r=>r.eq.toFixed(1)+'%'},
+    {k:'div',lbl:tr('Ord. Dividend %'),shortLbl:'Ord. Dividend %',ppLbl:tr('Ord. Dividend %'),ppW:0.72,
+      td:(r,selIdx,si)=>`<input type="number" step="0.5" value="${r.sh.div}" onchange="shEd(${selIdx},${si},'div',this.value)">`,
+      tot:ct=>ct.dvT.toFixed(1)+'%',xl:r=>r.dv,pp:r=>r.dv.toFixed(1)+'%'},
+    {k:'ordCap',lbl:`${tr('Ordinary Cap')} (${cs})`,shortLbl:`Ordinary Cap (${cs})`,ppLbl:tr('Ordinary Cap'),ppW:1.05,
+      td:(r,selIdx,si)=>`<input type="number" step="any" value="${Math.round(r.ordCap)}" onchange="shCapEd(${selIdx},${si},this.value)">`,
+      tot:ct=>$(ct.ordPaid),xl:r=>r.ordCap,pp:r=>$(r.ordCap)},
+    {k:'prefCap',lbl:`${tr('Preference Cap')} (${cs})`,shortLbl:`Preference Cap (${cs})`,ppLbl:tr('Preference Cap'),ppW:1.05,
+      td:(r,selIdx,si)=>`<input type="number" step="any" value="${Math.round(r.prefCap)}" onchange="shPrefEd(${selIdx},${si},'prefCap',this.value)">`,
+      tot:ct=>$(ct.prefPaid),xl:r=>r.prefCap,pp:r=>$(r.prefCap)},
+    {k:'pRate',lbl:tr('Pref Coupon %'),shortLbl:'Pref Coupon %',ppLbl:tr('Pref Coupon %'),ppW:0.72,
+      td:(r,selIdx,si)=>`<input type="number" step="0.5" value="${r.pRate}" onchange="shPrefEd(${selIdx},${si},'prefRate',this.value)">`,
+      tot:ct=>ct.prefPaid>0?(ct.totPrefAnn/ct.prefPaid*100).toFixed(1)+'%':'—',xl:r=>r.pRate,pp:r=>r.pRate.toFixed(1)+'%'},
+    {k:'totInv',lbl:`${tr('Total Invested')} (${cs})`,shortLbl:`Total Invested (${cs})`,ppLbl:tr('Total Invested'),ppW:1.05,
+      td:r=>`<b>${$(r.totInv)}</b>`,
+      tot:(ct,paid)=>$(paid),xl:r=>r.totInv,pp:r=>$(r.totInv)},
+    {k:'niSh',lbl:`${tr('Attributable Profit')} (${cs})`,shortLbl:`Attributable Profit (${cs})`,ppLbl:tr('Attributable Profit'),ppW:1.05,
+      tdCls:r=>r.niSh<0?'neg':'',
+      td:r=>$(r.niSh),
+      totCls:(ct,paid,ni)=>ni<0?'neg':'',
+      tot:ct=>$(ct.rows.reduce((a,r)=>a+r.niSh,0)),xl:r=>r.niSh,pp:r=>$(r.niSh)},
+    {k:'totDiv',lbl:`${tr('Projected Dividends')} (${cs})`,shortLbl:`Projected Dividends (${cs})`,ppLbl:tr('Projected Dividends'),ppW:1.05,
+      td:r=>$(r.totDiv),
+      tot:ct=>$(ct.rows.reduce((a,r)=>a+r.totDiv,0)),xl:r=>r.totDiv,pp:r=>$(r.totDiv)},
+    {k:'stk',lbl:`${tr('Stake Value')} (${cs})`,shortLbl:`Stake Value (${cs})`,ppLbl:tr('Stake Value'),ppW:1.05,
+      td:r=>$(r.stk),
+      tot:ct=>$(ct.rows.reduce((a,r)=>a+r.stk,0)),xl:r=>r.stk,pp:r=>$(r.stk)},
+    {k:'mult',lbl:tr('ROI Multiple'),shortLbl:'ROI Multiple',ppLbl:tr('ROI Multiple'),ppW:0.72,
+      td:r=>`<b>${r.mult.toFixed(2)}x</b>`,
+      tot:(ct,paid,ni,roi)=>`<b>${roi.toFixed(2)}x</b>`,xl:r=>+r.mult.toFixed(2),pp:r=>r.mult.toFixed(2)+'x'}
+  ];
+}
+function activeCapCols(cs){const cc=getCapColsState();return capColDefs(cs).filter(c=>!!cc[c.k])}
+function toggleCapCol(k){const cc=getCapColsState();cc[k]=!cc[k];save();render()}
+function setCapColPreset(kind){
+  const cc=getCapColsState();
+  const sets={
+    all:Object.keys(DEF_CAP_COLS),
+    cap:['cls','eq','div','ordCap','prefCap','totInv'],
+    ret:['cls','eq','totInv','niSh','totDiv','stk','mult'],
+    min:['cls','eq','totInv','stk']
+  };
+  const pick=new Set(sets[kind]||sets.all);
+  Object.keys(DEF_CAP_COLS).forEach(k=>{cc[k]=pick.has(k)});
+  save();render();
+}
+function printCapTable(){
+  const prevTitle=document.title;
+  document.title='Company & Equity Structuring — '+coName(S.co);
+  window.print();
+  setTimeout(()=>{document.title=prevTitle},1500);
+}
 function groupEquity(){const f=FX(),cs=CS(),isAll=S.co==='all',selId=!isAll?S.co:(S.cos[0]?.id||'mfg'),selIdx=Math.max(0,S.cos.findIndex(c=>c.id===selId)),selCo=S.cos[selIdx],grp=coStats('all');
 const rows=S.cos.map((c,ci)=>{const st=coStats(c.id),val=coVal(c,st,f),capT=calcCapTable(c,val,st,f);return{c,ci,st,val,capT}});
 const visRows=isAll?rows:[rows[selIdx]];
@@ -983,23 +1052,57 @@ h+=`<h2>${selCo.n} — Standalone Financial &amp; Capital Summary (${S.hz}Y, ${c
 <tr><td><input class="nm" value="${selCo.n}" onchange="coEd(${selIdx},'n',this.value)"></td><td><input class="nm" style="width:240px" value="${selCo.act}" onchange="coEd(${selIdx},'act',this.value)"></td><td><input type="number" step="any" value="${Math.round(selPaid)}" onchange="coEd(${selIdx},'paidUp',this.value)"></td><td><input type="number" step="0.5" value="${selCo.valMult||8}" onchange="coEd(${selIdx},'valMult',this.value)"></td><td><input type="number" step="any" value="${Math.round((selCo.valMan||0)*f)}" onchange="coEd(${selIdx},'valMan',this.value)"></td><td><input type="number" step="1" value="${selCo.divPct??30}" onchange="coEd(${selIdx},'divPct',this.value)"></td></tr></table></div>
 <p><button onclick="addCo()">+ ${tr('Add Company')}</button></p>`;
 }
-h+=`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 8px"><h2 style="margin:0">${tr('Company & Equity Structuring')}: ${selCo.n}</h2><label style="display:inline-flex;align-items:center;gap:6px">${tr('Entity')} <select onchange="S.co=this.value;save();render()">${S.cos.map(c=>`<option value="${c.id}" ${c.id===selCo.id?'selected':''}>${c.n}</option>`).join('')}</select></label></div>
-<div class="al ${Math.abs(selEqTot-100)>0.1||Math.abs(selDivTot-100)>0.1?'bad':'ok'}">Ordinary Equity % total: <b>${selEqTot.toFixed(1)}%</b> • Ordinary Dividend % total: <b>${selDivTot.toFixed(1)}%</b> • Paid-up Split: <b>${cs} ${$(selCT.ordPaid)}</b> Ordinary + <b>${cs} ${$(selCT.prefPaid)}</b> Preference = <b>${cs} ${$(selPaid)}</b> Total${S.useCapInCF?` (flows into Month 1 Cash Flow)`:''}. Changing <b>Preference Cap</b> or <b>Ordinary Cap</b> updates Paid-up Capital automatically without overwriting small Ordinary Equity %.</div>
-<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>${tr('Share Class / Role')}</th><th>${tr('Ord. Equity %')}</th><th>${tr('Ord. Dividend %')}</th><th>${tr('Ordinary Cap')} (${cs})</th><th>${tr('Preference Cap')} (${cs})</th><th>${tr('Pref Coupon %')}</th><th>${tr('Total Invested')} (${cs})</th><th>${tr('Attributable Profit')} (${cs})</th><th>${tr('Projected Dividends')} (${cs})</th><th>${tr('Stake Value')} (${cs})</th><th>${tr('ROI Multiple')}</th><th></th></tr>
-${selCT.rows.map((r,si)=>`<tr><td><input class="nm" value="${escH(r.sh.n)}" onchange="shEd(${selIdx},${si},'n',this.value)"></td><td><input class="un" value="${escH(r.sh.cls)}" onchange="shEd(${selIdx},${si},'cls',this.value)"></td><td><input type="number" step="0.5" value="${r.sh.eq}" onchange="shEd(${selIdx},${si},'eq',this.value)"></td><td><input type="number" step="0.5" value="${r.sh.div}" onchange="shEd(${selIdx},${si},'div',this.value)"></td><td><input type="number" step="any" value="${Math.round(r.ordCap)}" onchange="shCapEd(${selIdx},${si},this.value)"></td><td><input type="number" step="any" value="${Math.round(r.prefCap)}" onchange="shPrefEd(${selIdx},${si},'prefCap',this.value)"></td><td><input type="number" step="0.5" value="${r.pRate}" onchange="shPrefEd(${selIdx},${si},'prefRate',this.value)"></td><td><b>${$(r.totInv)}</b></td><td class="${r.niSh<0?'neg':''}">${$(r.niSh)}</td><td>${$(r.totDiv)}</td><td>${$(r.stk)}</td><td><b>${r.mult.toFixed(2)}x</b></td><td>${selCo.sh.length>1?`<button style="color:var(--rd);border-color:var(--rd)" onclick="remSh(${selIdx},${si})">${tr('Remove')}</button>`:''}</td></tr>`).join('')}
-<tr class="b"><td colspan="2">${selCo.n} ${tr('Total')}</td><td>${selEqTot.toFixed(1)}%</td><td>${selDivTot.toFixed(1)}%</td><td>${$(selCT.ordPaid)}</td><td>${$(selCT.prefPaid)}</td><td>${selCT.prefPaid>0?(selCT.totPrefAnn/selCT.prefPaid*100).toFixed(1)+'%':'—'}</td><td>${$(selPaid)}</td><td class="${selRow.st.ni<0?'neg':''}">${$(selCT.rows.reduce((a,r)=>a+r.niSh,0))}</td><td>${$(selCT.rows.reduce((a,r)=>a+r.totDiv,0))}</td><td>${$(selCT.rows.reduce((a,r)=>a+r.stk,0))}</td><td><b>${selROI.toFixed(2)}x</b></td><td></td></tr></table></div>
-<p style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="addSh(${selIdx})">+ ${tr('Add Shareholder')}</button><button onclick="addPrefSh(${selIdx})">+ ${tr('Add Preference Shareholder')}</button><button onclick="normSh(${selIdx})">${tr('Auto-balance to 100%')}</button><button onclick="syncOrdEq(${selIdx})">${tr('Sync Ord. % to Ord. Cap')}</button></p>
+const capState=getCapColsState(),allCapCols=capColDefs(cs),selCapCount=allCapCols.filter(c=>capState[c.k]).length;
+const applyScreen=S.capColsApplyScreen!==false,dispCapCols=applyScreen?allCapCols.filter(c=>capState[c.k]):allCapCols;
+const colCls=(k,extra='')=>{const h=(!capState[k]&&!applyScreen)?'col-hide-print':'';return [extra,h].filter(Boolean).join(' ')};
+const colAttr=(k,extra='')=>{const cl=colCls(k,extra);return cl?` class="${cl}"`:''};
+const invCols=[
+  {k:'ordCap',lbl:`${tr('Ordinary Cap')} (${cs})`,td:iv=>$(iv.ordCap)},
+  {k:'prefCap',lbl:`${tr('Preference Cap')} (${cs})`,td:iv=>$(iv.prefCap)},
+  {k:'totInv',lbl:`${tr('Total Invested')} (${cs})`,td:iv=>`<b>${$(iv.cap)}</b>`},
+  {k:'niSh',lbl:`${tr('Attributable Profit')} (${cs})`,tdCls:iv=>iv.ni<0?'neg':'',td:iv=>$(iv.ni)},
+  {k:'totDiv',lbl:`${tr('Projected Dividends')} (${cs})`,td:iv=>$(iv.div)},
+  {k:'stk',lbl:`${tr('Stake Value')} (${cs})`,td:iv=>$(iv.stake)},
+  {k:'mult',lbl:tr('ROI Multiple'),td:iv=>`<b>${(iv.cap>0?(iv.stake+iv.div)/iv.cap:0).toFixed(2)}x</b>`}
+].filter(c=>!applyScreen||capState[c.k]);
+h+=`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 8px"><h2 style="margin:0">${tr('Company & Equity Structuring')}: ${selCo.n}</h2><div class="no-print" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="${S._capColPanel?'on':''}" onclick="S._capColPanel=!S._capColPanel;render()">⚙ ${tr('Select Columns (Print / Export)')} (${selCapCount}/${allCapCols.length})</button><button onclick="printCapTable()">🖨️ ${tr('Print / PDF')}</button><label style="display:inline-flex;align-items:center;gap:6px">${tr('Entity')} <select onchange="S.co=this.value;save();render()">${S.cos.map(c=>`<option value="${c.id}" ${c.id===selCo.id?'selected':''}>${c.n}</option>`).join('')}</select></label></div></div>`;
+if(S._capColPanel){
+  h+=`<div class="box no-print" style="margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div><b>${tr('Columns to Include in Printout & Export (Excel / PPTX / PDF)')}</b><div class="s" style="font-size:12.5px"><b>Shareholder / Investor</b> is always shown. Uncheck any columns you want to omit when printing or exporting.</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="${applyScreen?'on':''}" style="font-size:12px;padding:4px 9px" onclick="S.capColsApplyScreen=!S.capColsApplyScreen;save();render()">Apply to Screen Table Too: ${applyScreen?'ON':'OFF'}</button>
+        <button type="button" style="font-size:12px;padding:4px 9px" onclick="S._capColPanel=false;render()">Done</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--ln)">
+      <span style="font-size:12px;font-weight:700;color:var(--mu);align-self:center;margin-right:4px">Quick Presets:</span>
+      <button type="button" style="font-size:12px;padding:4px 9px" onclick="setCapColPreset('all')">All Columns (${allCapCols.length})</button>
+      <button type="button" style="font-size:12px;padding:4px 9px" onclick="setCapColPreset('cap')">Ownership &amp; Capital Only</button>
+      <button type="button" style="font-size:12px;padding:4px 9px" onclick="setCapColPreset('ret')">Returns &amp; Valuation</button>
+      <button type="button" style="font-size:12px;padding:4px 9px" onclick="setCapColPreset('min')">Minimal Equity Summary</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${allCapCols.map(c=>`<button type="button" class="${capState[c.k]?'on':''}" style="font-size:12.5px;padding:5px 10px" onclick="toggleCapCol('${c.k}')">${capState[c.k]?'✓ ':'+ '}${c.shortLbl}</button>`).join('')}
+    </div>
+  </div>`;
+}
+h+=`<div class="al ${Math.abs(selEqTot-100)>0.1||Math.abs(selDivTot-100)>0.1?'bad':'ok'}">Ordinary Equity % total: <b>${selEqTot.toFixed(1)}%</b> • Ordinary Dividend % total: <b>${selDivTot.toFixed(1)}%</b> • Paid-up Split: <b>${cs} ${$(selCT.ordPaid)}</b> Ordinary + <b>${cs} ${$(selCT.prefPaid)}</b> Preference = <b>${cs} ${$(selPaid)}</b> Total${S.useCapInCF?` (flows into Month 1 Cash Flow)`:''}. Changing <b>Preference Cap</b> or <b>Ordinary Cap</b> updates Paid-up Capital automatically without overwriting small Ordinary Equity %.${selCapCount<allCapCols.length?` • <b>Export / Print Columns:</b> ${selCapCount} of ${allCapCols.length} selected.`:''}</div>
+<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th>${dispCapCols.map(c=>`<th${colAttr(c.k)}>${c.lbl}</th>`).join('')}<th class="no-print"></th></tr>
+${selCT.rows.map((r,si)=>`<tr><td><input class="nm" value="${escH(r.sh.n)}" onchange="shEd(${selIdx},${si},'n',this.value)"></td>${dispCapCols.map(c=>`<td${colAttr(c.k,c.tdCls?c.tdCls(r):'')}>${c.td(r,selIdx,si)}</td>`).join('')}<td class="no-print">${selCo.sh.length>1?`<button style="color:var(--rd);border-color:var(--rd)" onclick="remSh(${selIdx},${si})">${tr('Remove')}</button>`:''}</td></tr>`).join('')}
+<tr class="b"><td>${selCo.n} ${tr('Total')}</td>${dispCapCols.map(c=>`<td${colAttr(c.k,c.totCls?c.totCls(selCT,selPaid,selRow.st.ni,selROI):'')}>${c.tot(selCT,selPaid,selRow.st.ni,selROI)}</td>`).join('')}<td class="no-print"></td></tr></table></div>
+<p class="no-print" style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="addSh(${selIdx})">+ ${tr('Add Shareholder')}</button><button onclick="addPrefSh(${selIdx})">+ ${tr('Add Preference Shareholder')}</button><button onclick="normSh(${selIdx})">${tr('Auto-balance to 100%')}</button><button onclick="syncOrdEq(${selIdx})">${tr('Sync Ord. % to Ord. Cap')}</button></p>
 <h2>${tr('Preference Share Ledger')} — ${selCo.n} (${cs})</h2>
 <p class="s" style="margin-bottom:8px">For capital-contributing investors receiving small or 0% ordinary equity: Preference capital earns an annual priority coupon first, carries senior redemption priority on exit/valuation, and flows 100% into Paid-up Capital &amp; Month 1 Cash Flow.</p>
-<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>Preference Instrument / Class</th><th>${tr('Preference Capital')} (${cs})</th><th>% of Pref Pool</th><th>Coupon Rate (%/yr)</th><th>Redemption Mult. (x)</th><th>Annual Pref Div (${cs})</th><th>${S.hz}Y Pref Return (${cs})</th><th>Paired Ord. %</th><th></th></tr>
-${selPrefRows.length?selPrefRows.map(({r,si})=>`<tr><td><b>${escH(r.sh.n)}</b></td><td><input class="un" style="width:185px" value="${escH(r.sh.prefCls||'Redeemable Preference (RPS)')}" onchange="shPrefEd(${selIdx},${si},'prefCls',this.value)"></td><td><input type="number" step="any" value="${Math.round(r.prefCap)}" onchange="shPrefEd(${selIdx},${si},'prefCap',this.value)"></td><td>${r.prefPct.toFixed(1)}%</td><td><input type="number" step="0.5" value="${r.pRate}" onchange="shPrefEd(${selIdx},${si},'prefRate',this.value)"></td><td><input type="number" step="0.1" value="${r.pMult}" onchange="shPrefEd(${selIdx},${si},'prefMult',this.value)"></td><td>${$(r.annPref)}</td><td><b>${$(r.prefDue)}</b></td><td>${r.eq.toFixed(1)}%</td><td><button style="color:var(--rd);border-color:var(--rd)" onclick="shPrefEd(${selIdx},${si},'prefCap',0)">Clear Pref</button></td></tr>`).join('')+`<tr class="b"><td colspan="2">${selCo.n} Preference Total</td><td>${$(selCT.prefPaid)}</td><td>100.0%</td><td>${selCT.prefPaid>0?(selCT.totPrefAnn/selCT.prefPaid*100).toFixed(2)+'%':'0%'}</td><td>—</td><td>${$(selCT.totPrefAnn)}</td><td>${$(selCT.totPrefDue)}</td><td>${selPrefRows.reduce((a,x)=>a+x.r.eq,0).toFixed(1)}%</td><td></td></tr>`:`<tr><td colspan="10" style="text-align:left;color:var(--mu);padding:10px">No Preference Shares issued yet for <b>${selCo.n}</b>. Enter an amount in <b>Preference Cap</b> above or click <button onclick="addPrefSh(${selIdx})">+ ${tr('Add Preference Shareholder')}</button> to separate cash funding from Ordinary Equity %.</td></tr>`}</table></div>
+<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>Preference Instrument / Class</th><th>${tr('Preference Capital')} (${cs})</th><th>% of Pref Pool</th><th>Coupon Rate (%/yr)</th><th>Redemption Mult. (x)</th><th>Annual Pref Div (${cs})</th><th>${S.hz}Y Pref Return (${cs})</th><th>Paired Ord. %</th><th class="no-print"></th></tr>
+${selPrefRows.length?selPrefRows.map(({r,si})=>`<tr><td><b>${escH(r.sh.n)}</b></td><td><input class="un" style="width:185px" value="${escH(r.sh.prefCls||'Redeemable Preference (RPS)')}" onchange="shPrefEd(${selIdx},${si},'prefCls',this.value)"></td><td><input type="number" step="any" value="${Math.round(r.prefCap)}" onchange="shPrefEd(${selIdx},${si},'prefCap',this.value)"></td><td>${r.prefPct.toFixed(1)}%</td><td><input type="number" step="0.5" value="${r.pRate}" onchange="shPrefEd(${selIdx},${si},'prefRate',this.value)"></td><td><input type="number" step="0.1" value="${r.pMult}" onchange="shPrefEd(${selIdx},${si},'prefMult',this.value)"></td><td>${$(r.annPref)}</td><td><b>${$(r.prefDue)}</b></td><td>${r.eq.toFixed(1)}%</td><td class="no-print"><button style="color:var(--rd);border-color:var(--rd)" onclick="shPrefEd(${selIdx},${si},'prefCap',0)">Clear Pref</button></td></tr>`).join('')+`<tr class="b"><td>${selCo.n} Preference Total</td><td>—</td><td>${$(selCT.prefPaid)}</td><td>100.0%</td><td>${selCT.prefPaid>0?(selCT.totPrefAnn/selCT.prefPaid*100).toFixed(2)+'%':'0%'}</td><td>—</td><td>${$(selCT.totPrefAnn)}</td><td>${$(selCT.totPrefDue)}</td><td>${selPrefRows.reduce((a,x)=>a+x.r.eq,0).toFixed(1)}%</td><td class="no-print"></td></tr>`:`<tr><td colspan="10" style="text-align:left;color:var(--mu);padding:10px">No Preference Shares issued yet for <b>${selCo.n}</b>. Enter an amount in <b>Preference Cap</b> above or click <button onclick="addPrefSh(${selIdx})">+ ${tr('Add Preference Shareholder')}</button> to separate cash funding from Ordinary Equity %.</td></tr>`}</table></div>
 ${eqDiagramHtml(visRows,f,cs)}
 <div class="box" style="margin-top:12px"><b>How Valuation, Stake Value &amp; ROI Multiple Are Derived (Ordinary + Preference Waterfall)</b><ul style="margin:6px 0 0;padding-left:18px"><li><b>Entity Valuation (${cs} ${$(selRow.val)}):</b> ${selCo.valMan>0?`Manual valuation override`:`<code>max(Total Paid-up ${cs} ${$(selPaid)}, Avg Annual Net Profit ${cs} ${$(selRow.st.avgNi)} × ${selCo.valMult}x P/E)</code>`}.</li><li><b>Preference vs Ordinary Waterfall:</b> Preference shareholders first hold <code>Pref Cap × Redemption Mult (${cs} ${$(selCT.totPrefRed)})</code> and priority ${S.hz}Y coupons (<code>${cs} ${$(selCT.totPrefDue)}</code>). Remaining valuation (<code>${cs} ${$(selCT.residVal)}</code>) and residual net profit (<code>${cs} ${$(selCT.ordNiPool)}</code>) flow to shareholders by <b>Ord. Equity %</b> and <b>Ord. Dividend %</b>.</li><li><b>ROI Multiple (${selROI.toFixed(2)}x):</b> <code>(Pref Redemption + Ord. Stake Value + Pref Coupon + Ord. Dividends) ÷ Total Invested</code>. ${selROI>25?`<b>Sanity Check:</b> ${selROI.toFixed(1)}x is high because Paid-up Capital (${cs} ${$(selPaid)}) is small relative to Year 3–5 earnings${selRow.st.minCash<0?` — note Cash drops to <b>${cs} ${$(selRow.st.minCash)}</b>, showing Preference Share funding or Service-Only Exchange improves cash safety.`:'.'}`:`Shows ${selROI.toFixed(2)}x total money-on-money return over ${S.hz} years.`}</li></ul></div>
 <div class="g2" style="margin-top:14px">${pie(selCo.sh.map(x=>({n:x.n,v:+x.eq||0})),`${selCo.n} — ${tr('Ord. Equity %')}`)}
 <div class="box"><b>Entity Structuring Notes</b><p class="s" style="margin:6px 0">${selCo.act}</p><textarea style="width:100%;min-height:92px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px;box-sizing:border-box" onchange="coEd(${selIdx},'notes',this.value)">${selCo.notes||''}</textarea><p class="s" style="margin-top:8px"><b>Recommended Group Structure:</b> Use <b>Preference Shares (RPS)</b> for pure capital backers who receive small ordinary equity (0–10%) while protecting founder/operator voting control across Nansha Manufacturing and Commodity Exchange.</p></div></div>
 <h2>${isAll?tr('Consolidated Investor Roll-Up Across All Group Entities'):`Investor Summary — ${selCo.n} Only`} (${cs})</h2>
-<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>${isAll?tr('Entities Held'):tr('Entity')}</th><th>${tr('Ordinary Cap')} (${cs})</th><th>${tr('Preference Cap')} (${cs})</th><th>${tr('Total Invested')} (${cs})</th><th>${tr('Attributable Profit')} (${cs})</th><th>${tr('Projected Dividends')} (${cs})</th><th>${tr('Stake Value')} (${cs})</th><th>${tr('ROI Multiple')}</th></tr>
-${invList.map(iv=>`<tr><td><b>${escH(iv.n)}</b></td><td style="text-align:left;white-space:normal">${iv.ents.join(' • ')}</td><td>${$(iv.ordCap)}</td><td>${$(iv.prefCap)}</td><td><b>${$(iv.cap)}</b></td><td class="${iv.ni<0?'neg':''}">${$(iv.ni)}</td><td>${$(iv.div)}</td><td>${$(iv.stake)}</td><td><b>${(iv.cap>0?(iv.stake+iv.div)/iv.cap:0).toFixed(2)}x</b></td></tr>`).join('')}</table></div>`;
+<div class="sc"><table><tr><th>${tr('Shareholder / Investor')}</th><th>${isAll?tr('Entities Held'):tr('Entity')}</th>${invCols.map(c=>`<th${colAttr(c.k)}>${c.lbl}</th>`).join('')}</tr>
+${invList.map(iv=>`<tr><td><b>${escH(iv.n)}</b></td><td style="text-align:left;white-space:normal">${iv.ents.join(' • ')}</td>${invCols.map(c=>`<td${colAttr(c.k,c.tdCls?c.tdCls(iv):'')}>${c.td(iv)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 return h}
 function getAssumptionsData(){
   const g=S.g,cs=CS(),f=FX(),rr=rmbRate(),Y=YL(),ex=S.ex||D.ex,activeCo=S.co!=='all'?S.cos.find(c=>c.id===S.co):null;
@@ -1437,8 +1540,9 @@ add('P&L',st(plRows(),1,'rev'));add('Cash Flow Projections',st(cfRows('direct'),
 const cosScope=S.co==='all'?S.cos:S.cos.filter(c=>c.id===S.co),grp=coStats('all'),eqSheet=[['Entity',tr('Principal Activity'),tr('Sales')+' ('+cs+')',tr('Operating gross profit')+' ('+cs+')',tr('Net profit')+' ('+cs+')',tr('Cash at end')+' ('+cs+')',tr('Paid-up Capital')+' ('+cs+')',tr('Valuation')+' ('+cs+')']];
 cosScope.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f);eqSheet.push([c.n,c.act,cst.rev,cst.gp,cst.ni,cst.endCash,(c.paidUp||0)*f,vl])});
 if(S.co==='all')eqSheet.push([tr('Group Consolidated'),'All Entities Combined',grp.rev,grp.gp,grp.ni,grp.endCash,S.cos.reduce((a,c)=>a+(c.paidUp||0)*f,0),S.cos.reduce((a,c)=>a+coVal(c,coStats(c.id),f),0)]);
-eqSheet.push([],['Company / Cap Table',tr('Shareholder / Investor'),tr('Share Class / Role'),tr('Ord. Equity %'),tr('Ord. Dividend %'),tr('Ordinary Cap')+' ('+cs+')',tr('Preference Cap')+' ('+cs+')',tr('Pref Coupon %'),tr('Total Invested')+' ('+cs+')',tr('Attributable Profit')+' ('+cs+')',tr('Projected Dividends')+' ('+cs+')',tr('Stake Value')+' ('+cs+')',tr('ROI Multiple')]);
-cosScope.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f),ct=calcCapTable(c,vl,cst,f);ct.rows.forEach(r=>{eqSheet.push([c.n,r.sh.n,r.sh.cls,r.eq,r.dv,r.ordCap,r.prefCap,r.pRate,r.totInv,r.niSh,r.totDiv,r.stk,+r.mult.toFixed(2)])})});
+const xlCapCols=activeCapCols(cs);
+eqSheet.push([],['Company / Cap Table',tr('Shareholder / Investor'),...xlCapCols.map(c=>c.lbl)]);
+cosScope.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f),ct=calcCapTable(c,vl,cst,f);ct.rows.forEach(r=>{eqSheet.push([c.n,r.sh.n,...xlCapCols.map(col=>col.xl(r))])})});
 const xlPref=cosScope.flatMap(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f),ct=calcCapTable(c,vl,cst,f);return ct.rows.filter(r=>r.prefCap>0||hasPrefSh(r.sh)).map(r=>[c.n,r.sh.n,r.sh.prefCls||'Redeemable Preference (RPS)',r.prefCap,+r.prefPct.toFixed(1),r.pRate,r.pMult,r.annPref,r.prefDue,r.eq])});
 if(xlPref.length){eqSheet.push([],[tr('Preference Share Ledger')],[tr('Entity'),tr('Shareholder / Investor'),'Instrument / Class',tr('Preference Capital')+' ('+cs+')','% of Pref Pool','Coupon Rate (%/yr)','Redemption Mult (x)','Annual Pref Div ('+cs+')',S.hz+'Y Pref Return ('+cs+')','Paired Ord. %'],...xlPref)}
 add('Group & Equity',eqSheet);
@@ -1523,10 +1627,15 @@ if(S.co==='all'){
   const c0=cosPP[0],cst=coStats(c0.id),vl=coVal(c0,cst,f);
   pagedTbl(`${c0.n} — Entity Summary (${cs})`,c0.act,[tr('Company Name'),tr('Principal Activity'),`${tr('Sales')} (${cs})`,`${tr('Net profit')} (${cs})`,`${tr('Cash at end')} (${cs})`,`${tr('Paid-up Capital')} (${cs})`,`${tr('Valuation')} (${cs})`],[{cells:[c0.n,c0.act,$(cst.rev),$(cst.ni),$(cst.endCash),$((c0.paidUp||0)*f),$(vl)]}],{hSplit:false,colW:[2.35,2.78,1.50,1.45,1.45,1.40,1.40],leftCols:[0,1],rowH:0.44,fs:9.2});
 }
-const capRows=[],prefPPRows=[];cosPP.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f),ct=calcCapTable(c,vl,cst,f);
-  ct.rows.forEach(r=>{capRows.push({cells:[c.n,r.sh.n,r.sh.cls,r.eq.toFixed(1)+'%',r.dv.toFixed(1)+'%',$(r.ordCap),$(r.prefCap),$(r.totInv),$(r.niSh),$(r.totDiv),$(r.stk)]});
+const ppCapCols=activeCapCols(cs),capRows=[],prefPPRows=[];cosPP.forEach(c=>{const cst=coStats(c.id),vl=coVal(c,cst,f),ct=calcCapTable(c,vl,cst,f);
+  ct.rows.forEach(r=>{capRows.push({cells:[c.n,r.sh.n,...ppCapCols.map(col=>col.pp(r))]});
     if(r.prefCap>0||hasPrefSh(r.sh))prefPPRows.push({cells:[c.n,r.sh.n,r.sh.prefCls||'Redeemable Preference (RPS)',$(r.prefCap),r.prefPct.toFixed(1)+'%',r.pRate.toFixed(1)+'%',r.pMult.toFixed(1)+'x',$(r.annPref),$(r.prefDue),r.eq.toFixed(1)+'%']})})});
-pagedTbl(`${tr('Company & Equity Structuring')} (${cs})`,`${coName(S.co)} — Ordinary + Preference Paid-up Capital flows to Month 1 Cash Flow (${S.useCapInCF?'ON':'OFF'})`,[tr('Entity'),tr('Shareholder / Investor'),tr('Share Class / Role'),tr('Ord. Equity %'),tr('Ord. Dividend %'),tr('Ordinary Cap'),tr('Preference Cap'),tr('Total Invested'),tr('Attributable Profit'),tr('Projected Dividends'),tr('Stake Value')],capRows,{hSplit:false,colW:[1.55,1.72,1.26,0.72,0.72,1.06,1.06,1.06,1.06,1.06,1.06],leftCols:[0,1,2],rowH:0.36,fs:8.1});
+const ppRawW=[1.55,1.75,...ppCapCols.map(col=>col.ppW)],ppTotW=ppRawW.reduce((a,b)=>a+b,0)||1;
+const ppColW=ppRawW.map(w=>+(w*12.33/ppTotW).toFixed(3));
+if(ppColW.length)ppColW[ppColW.length-1]=+(ppColW[ppColW.length-1]+(12.33-ppColW.reduce((a,b)=>a+b,0))).toFixed(3);
+const ppLeft=[0,1];ppCapCols.forEach((col,i)=>{if(col.left)ppLeft.push(i+2)});
+const ppFs=ppCapCols.length<=5?9.2:ppCapCols.length<=8?8.6:7.8;
+pagedTbl(`${tr('Company & Equity Structuring')} (${cs})`,`${coName(S.co)} — Ordinary + Preference Paid-up Capital flows to Month 1 Cash Flow (${S.useCapInCF?'ON':'OFF'}) • ${ppCapCols.length}/${capColDefs(cs).length} columns`,[tr('Entity'),tr('Shareholder / Investor'),...ppCapCols.map(col=>col.ppLbl)],capRows,{hSplit:false,colW:ppColW,leftCols:ppLeft,rowH:0.36,fs:ppFs});
 if(prefPPRows.length)pagedTbl(`${tr('Preference Share Ledger')} (${cs})`,`Capital-contributing investors with senior preference dividend & redemption waterfall`,[tr('Entity'),tr('Shareholder / Investor'),'Preference Instrument',tr('Preference Capital'),'% Pool','Coupon/yr','Redeem','Annual Pref',`${S.hz}Y Pref Return`,'Ord. %'],prefPPRows,{hSplit:false,colW:[1.65,1.75,1.85,1.25,0.75,0.85,0.75,1.15,1.43,0.90],leftCols:[0,1,2],rowH:0.38,fs:8.6});
 const eqDiagramImg=(cosList)=>{const S2=150,wIn=12.10,hIn=5.55,W=Math.round(wIn*S2),H=Math.round(hIn*S2),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.fillStyle='#F8FAF5';ctx.fillRect(0,0,W,H);
   const vRows=cosList.map(c=>{const st=coStats(c.id);return{c,st,val:coVal(c,st,f)}}),{EV,dispSh,cos}=eqDiagramData(vRows,f);
