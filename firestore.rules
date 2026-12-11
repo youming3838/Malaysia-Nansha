@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailDocId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 254 && id.matches('^[a-z0-9._+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'youming.cheah@gmail.com';
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidModelState(ms) {
+      return ms is map
+        && ms.keys().size() >= 3 && ms.keys().size() <= 60
+        && ms.keys().hasAll(['g', 'cos', 'p'])
+        && ms.g is map
+        && ms.cos is list && ms.cos.size() >= 1 && ms.cos.size() <= 20 && ms.cos[0] is map
+        && ms.p is list && ms.p.size() <= 50 && (ms.p.size() == 0 || ms.p[0] is map);
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.version is int && data.version >= 1 && data.version <= 1000000
+        && data.activeEntity is string && data.activeEntity.size() >= 1 && data.activeEntity.size() <= 64
+        && data.horizon is int && (data.horizon == 5 || data.horizon == 10)
+        && data.currency is string && data.currency in ['MYR', 'CNY', 'USD', 'EUR']
+        && isValidModelState(data.modelState)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'sharePolicy', 'title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'lastEditedByUid', 'lastEditedByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'sharePolicy', 'title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'lastEditedByUid', 'lastEditedByName', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.sharePolicy is string && data.sharePolicy in ['open', 'restricted']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.version is int && data.version >= 1 && data.version <= 1000000
+        && data.activeEntity is string && data.activeEntity.size() >= 1 && data.activeEntity.size() <= 64
+        && data.horizon is int && (data.horizon == 5 || data.horizon == 10)
+        && data.currency is string && data.currency in ['MYR', 'CNY', 'USD', 'EUR']
+        && isValidModelState(data.modelState)
+        && isValidId(data.lastEditedByUid)
+        && data.lastEditedByUid == request.auth.uid
+        && data.lastEditedByName is string && data.lastEditedByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberDoc(data) {
+      return data.keys().hasAll(['email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && isValidEmailDocId(data.email)
+        && data.role is string && data.role in ['editor', 'viewer']
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isSharedOwner(workspaceId) {
+      return isVerified()
+        && get(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isSharedMember(workspaceId) {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)/members/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)/members/$(request.auth.token.email.lower())).data.role in ['editor', 'viewer'];
+    }
+
+    function isSharedEditor(workspaceId) {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)/members/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)/members/$(request.auth.token.email.lower())).data.role == 'editor';
+    }
+
+    function isListedViewer(workspaceId) {
+      return isVerified()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)/members/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId)/members/$(request.auth.token.email.lower())).data.role == 'viewer';
+    }
+
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /workspaces/{workspaceId} {
+        allow get: if isVerified() && isValidId(userId) && isValidId(workspaceId) && isOwner(userId);
+        allow list: if isVerified() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId)
+          && isValidWorkspace(incoming())
+          && incoming().ownerId == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId)
+          && isValidWorkspace(incoming())
+          && existing().ownerId == userId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().version >= existing().version
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(workspaceId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    match /sharedWorkspaces/{workspaceId} {
+      allow get: if isVerified()
+        && isValidId(workspaceId)
+        && (isBootstrappedAdmin() || (resource != null && existing().ownerId == request.auth.uid) || (resource != null && existing().sharePolicy == 'open') || isSharedMember(workspaceId));
+      allow list: if isVerified() && (isBootstrappedAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(workspaceId)
+        && isValidSharedWorkspace(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isVerified()
+        && isValidId(workspaceId)
+        && isValidSharedWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().version >= existing().version
+        && (
+          (
+            (isBootstrappedAdmin() || existing().ownerId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['sharePolicy', 'title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'lastEditedByUid', 'lastEditedByName', 'updatedAt'])
+          ) || (
+            ((existing().sharePolicy == 'open' && !isListedViewer(workspaceId)) || isSharedEditor(workspaceId))
+            && incoming().sharePolicy == existing().sharePolicy
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'version', 'activeEntity', 'horizon', 'currency', 'modelState', 'lastEditedByUid', 'lastEditedByName', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(workspaceId) && (isBootstrappedAdmin() || existing().ownerId == request.auth.uid);
+
+      match /members/{memberEmail} {
+        allow get: if isVerified()
+          && isValidId(workspaceId)
+          && isValidEmailDocId(memberEmail)
+          && (isBootstrappedAdmin() || isSharedOwner(workspaceId) || (request.auth.token.email is string && request.auth.token.email.lower() == memberEmail));
+        allow list: if isVerified() && (isBootstrappedAdmin() || existing().addedBy == request.auth.uid);
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidEmailDocId(memberEmail)
+          && (isBootstrappedAdmin() || isSharedOwner(workspaceId))
+          && isValidMemberDoc(incoming())
+          && incoming().email == memberEmail
+          && incoming().addedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId));
+        allow update: if isVerified()
+          && isValidId(workspaceId)
+          && isValidEmailDocId(memberEmail)
+          && (isBootstrappedAdmin() || isSharedOwner(workspaceId))
+          && isValidMemberDoc(incoming())
+          && incoming().email == existing().email
+          && incoming().addedBy == existing().addedBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+          && exists(/databases/$(database)/documents/sharedWorkspaces/$(workspaceId));
+        allow delete: if isVerified()
+          && isValidId(workspaceId)
+          && isValidEmailDocId(memberEmail)
+          && (isBootstrappedAdmin() || isSharedOwner(workspaceId));
+      }
+    }
+  }
+}

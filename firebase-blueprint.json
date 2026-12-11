@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated by owner UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the user.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "FinancialWorkspace": {
+      "title": "FinancialWorkspace",
+      "description": "Private saved financial projection model state owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable workspace title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonic client save revision number."
+        },
+        "activeEntity": {
+          "type": "string",
+          "description": "Currently selected company scope ID (all, mfg, cex, etc.).",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "horizon": {
+          "type": "integer",
+          "description": "Forecast horizon in years (5 or 10).",
+          "enum": [5, 10]
+        },
+        "currency": {
+          "type": "string",
+          "description": "Active reporting currency code.",
+          "enum": ["MYR", "CNY", "USD", "EUR"]
+        },
+        "modelState": {
+          "type": "object",
+          "description": "Full structured financial model state stored as native Firestore maps and lists."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was last synced."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "version",
+        "activeEntity",
+        "horizon",
+        "currency",
+        "modelState",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedWorkspace": {
+      "title": "SharedWorkspace",
+      "description": "Shared team master financial projection workspace synced in real time across collaborators (latest save wins).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the master workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sharePolicy": {
+          "type": "string",
+          "description": "Whether any verified signed-in user can collaborate ('open') or only listed members ('restricted').",
+          "enum": ["open", "restricted"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Workspace display title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonic revision counter."
+        },
+        "activeEntity": {
+          "type": "string",
+          "description": "Active entity scope ID.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "horizon": {
+          "type": "integer",
+          "description": "Forecast horizon in years (5 or 10).",
+          "enum": [5, 10]
+        },
+        "currency": {
+          "type": "string",
+          "description": "Active reporting currency code.",
+          "enum": ["MYR", "CNY", "USD", "EUR"]
+        },
+        "modelState": {
+          "type": "object",
+          "description": "Full structured financial model state stored as native Firestore maps and lists."
+        },
+        "lastEditedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who made the latest save.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastEditedByName": {
+          "type": "string",
+          "description": "Display name of the user who made the latest save.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when shared workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when shared workspace was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "sharePolicy",
+        "title",
+        "version",
+        "activeEntity",
+        "horizon",
+        "currency",
+        "modelState",
+        "lastEditedByUid",
+        "lastEditedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Authorized collaborator membership document keyed by lowercase email inside a shared workspace.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase collaborator email address.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[a-z0-9._+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Collaborator permission role.",
+          "enum": ["editor", "viewer"]
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "UID of the owner/admin who granted access.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when collaborator was added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when collaborator role was updated."
+        }
+      },
+      "required": ["email", "role", "addedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/FinancialWorkspace" },
+      "description": "Private financial model workspaces owned by userId."
+    },
+    "/sharedWorkspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/SharedWorkspace" },
+      "description": "Shared team master financial model workspace synchronized across collaborators."
+    },
+    "/sharedWorkspaces/{workspaceId}/members/{memberEmail}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Optional collaborator allowlist roles (editor or viewer) for a restricted shared workspace."
+    }
+  }
+}

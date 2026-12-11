@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Malaysia-China Nansha Cooperation</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Nansha-Malaysia App — Malaysia-China Nansha Cooperation</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#E8EDE3;--sf:#F8FAF5;--ink:#1F2A1C;--mu:#5F6E5A;--ln:#CBD5C4;--ac:#3F6B3A;--go:#B8860B;--rd:#B3402F;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -150,16 +150,136 @@ function hydrateState(obj){
   if(st.co!=='all'&&!st.cos.some(c=>c.id===st.co))st.co='all';
   return st;
 }
-let S,MX=[],_silentSave=false;try{S=JSON.parse(localStorage.getItem('dw10'))||JSON.parse(localStorage.getItem('dw10_bak'))||readWinState()}catch(e){}
+let S,MX=[],_silentSave=false,_fromCloud=false,_teamOpen=false,_teamFeedback='',_cloudSt={authReady:false,user:null,syncMode:'private',sharePolicy:'open',sharedRole:null,isAdmin:false,syncState:'idle',lastSyncedAt:null,lastEditedByUid:'',lastEditedByName:'',sharedUpdatedAt:null,members:[],membersBusy:false,errorMsg:''};try{S=JSON.parse(localStorage.getItem('dw10'))||JSON.parse(localStorage.getItem('dw10_bak'))||readWinState()}catch(e){}
 const _hadLocal=!!(S&&S.g);
 S=hydrateState(S);
 const rmbRate=()=>S.rates.CNY||1.62,prRM=p=>p.price/rmbRate();
 const saveTimeStr=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Ready';
-const save=()=>{S.g.fix=S.g.ox.reduce((a,o)=>a+o.amt,0);S._savedAt=Date.now();const raw=JSON.stringify(S);try{localStorage.setItem('dw10',raw);localStorage.setItem('dw10_bak',raw)}catch(e){}writeWinState(raw);idbOp('readwrite',raw);const sb=document.getElementById('saveBadge');if(sb)sb.textContent='✓ Auto-saved '+saveTimeStr(S._savedAt)};
-if(!_hadLocal){idbOp('readonly',null,raw=>{try{if(!raw)return;const obj=typeof raw==='string'?JSON.parse(raw):raw;if(obj&&obj.g&&(!S._savedAt||(obj._savedAt&&obj._savedAt>S._savedAt))){S=hydrateState(obj);try{localStorage.setItem('dw10',JSON.stringify(S));localStorage.setItem('dw10_bak',JSON.stringify(S))}catch(e){}writeWinState(JSON.stringify(S));render()}}catch(e){}})}
-const manualSave=()=>{const ae=document.activeElement;if(ae&&typeof ae.onchange==='function'){_silentSave=true;try{ae.onchange.call(ae)}catch(e){}finally{_silentSave=false}}save();const xm=document.getElementById('xm');if(xm){xm.textContent='All changes saved ('+saveTimeStr(S._savedAt)+'). Use Backup (.json) before switching preview links.';setTimeout(()=>{if(xm&&xm.textContent.startsWith('All changes saved'))xm.textContent=''},5000)}};
+const isSharedViewer=()=>!!(_cloudSt.user&&_cloudSt.syncMode==='shared'&&_cloudSt.sharedRole==='viewer');
+const cloudBadgeText=()=>{
+  if(!_cloudSt.user){
+    if(_cloudSt.syncState==='syncing')return '☁ Opening Share (Google Sign-In)...';
+    if(_cloudSt.syncState==='error')return '⚠ '+(_cloudSt.errorMsg||'Local save active');
+    return S._savedAt?'🔒 Private (This Device) • '+saveTimeStr(S._savedAt):'🔒 Private (This Device)';
+  }
+  if(_cloudSt.syncState==='syncing')return _cloudSt.syncMode==='shared'?'☁ Syncing Share (Master Copy)...':'☁ Syncing Private (Your Cloud)...';
+  if(_cloudSt.syncState==='error')return '⚠ '+(_cloudSt.errorMsg||'Cloud sync error');
+  if(_cloudSt.syncMode==='shared'){
+    const who=_cloudSt.lastEditedByName||'';
+    const whoShort=who?(' • Last saved by '+who.split(' ')[0]):'';
+    const ts=saveTimeStr(_cloudSt.sharedUpdatedAt||_cloudSt.lastSyncedAt||S._savedAt);
+    return (_cloudSt.sharedRole==='viewer'?'👁 Share (View-Only)':'👥 Share (Master Copy)')+' • '+ts+whoShort;
+  }
+  return '🔒 Private (Your Cloud) • '+saveTimeStr(_cloudSt.lastSyncedAt||S._savedAt);
+};
+const cloudCtrlHtml=()=>{
+  const isSh=!!(_cloudSt.user&&_cloudSt.syncMode==='shared');
+  const toggleHtml=`<span class="seg" role="group" aria-label="Save mode: Private or Share" style="border:1px solid var(--ln);border-radius:8px;padding:2px;background:var(--sf)"><button type="button" class="${!isSh?'on':''}" style="padding:4px 10px;font-size:12.5px;border:0" onclick="window.__dwCloud&&window.__dwCloud.setSyncMode('private')" title="Private: saves only on your laptop / personal cloud">🔒 Private</button><button type="button" class="${isSh?'on':''}" style="padding:4px 10px;font-size:12.5px;border:0" onclick="window.__dwCloud&&window.__dwCloud.setSyncMode('shared')" title="Share: shared Master Copy — anyone can amend and the last person to save is the latest version">👥 Share</button></span>`;
+  if(_cloudSt.user){
+    const nm=escH((_cloudSt.user.displayName||_cloudSt.user.email||'Account').split(' ')[0]);
+    const canTeam=isSh||_cloudSt.isAdmin||_cloudSt.sharedRole==='owner';
+    const mCnt=_cloudSt.members?_cloudSt.members.length:0;
+    return `${toggleHtml}<span style="font-size:12px;color:var(--mu);padding:0 4px" title="${escH(_cloudSt.user.email)}">👤 ${nm}</span>${canTeam?`<button type="button" class="${_teamOpen?'on':''}" style="padding:5px 9px;font-size:12.5px" onclick="_teamOpen=!_teamOpen;if(_teamOpen&&(_cloudSt.isAdmin||_cloudSt.sharedRole==='owner')&&window.__dwCloud)window.__dwCloud.listMembers();updateCloudUI()" title="Master Copy details, Share access &amp; sync controls">⚙ Share Info${mCnt?` (${mCnt})`:''}</button>`:''}<button type="button" style="padding:5px 9px;font-size:12.5px" onclick="_teamOpen=false;window.__dwCloud&&window.__dwCloud.signOut()">Sign out</button>`;
+  }
+  return `${toggleHtml}<button type="button" style="padding:5px 9px;font-size:12.5px" onclick="window.__dwCloud&&window.__dwCloud.signIn()" title="Optional in Private mode (already saved on this laptop); sign in to sync across devices or use Share">☁ Cloud Sign in</button>`;
+};
+const setSharePolicyUI=async(pol)=>{
+  if(!window.__dwCloud)return;
+  _teamFeedback='Updating Share access...';updateCloudUI();
+  const ok=await window.__dwCloud.setSharePolicy(pol);
+  _teamFeedback=ok?(pol==='open'?'Share is open: anyone signed in with the link can edit the Master Copy.':'Share is restricted: only listed emails below can open the Master Copy.'):'Could not update Share access.';
+  updateCloudUI();
+};
+const addTeamMemberUI=async()=>{
+  const emEl=document.getElementById('teamEmailInput'),rlEl=document.getElementById('teamRoleSel');
+  if(!emEl||!window.__dwCloud)return;
+  const email=emEl.value.trim(),role=rlEl&&rlEl.value==='viewer'?'viewer':'editor';
+  _teamFeedback='Saving collaborator...';updateCloudUI();
+  const res=await window.__dwCloud.saveMember(email,role);
+  _teamFeedback=res&&res.msg?res.msg:'Updated.';
+  if(res&&res.ok){const em2=document.getElementById('teamEmailInput');if(em2)em2.value=''}
+  updateCloudUI();
+};
+const toggleTeamRoleUI=async(encEmail,nextRole)=>{
+  if(!window.__dwCloud)return;
+  const email=decodeURIComponent(encEmail);
+  _teamFeedback='Updating role...';updateCloudUI();
+  const res=await window.__dwCloud.saveMember(email,nextRole);
+  _teamFeedback=res&&res.msg?res.msg:'Updated.';
+  updateCloudUI();
+};
+const removeTeamMemberUI=async(encEmail)=>{
+  if(!window.__dwCloud)return;
+  const email=decodeURIComponent(encEmail);
+  _teamFeedback='Removing collaborator...';updateCloudUI();
+  const res=await window.__dwCloud.removeMember(email);
+  _teamFeedback=res&&res.msg?res.msg:'Removed.';
+  updateCloudUI();
+};
+const pushToSharedMasterUI=async()=>{
+  if(!window.__dwCloud)return;
+  _teamFeedback='Publishing current numbers to Master Copy...';updateCloudUI();
+  const ok=await window.__dwCloud.promoteToSharedMaster();
+  _teamFeedback=ok?'Published your current numbers as the live Shared Master Copy.':'Could not publish to Shared Master.';
+  updateCloudUI();
+};
+const teamPanelHtml=()=>{
+  if(!_teamOpen||!_cloudSt.user)return '';
+  const isOwner=_cloudSt.isAdmin||_cloudSt.sharedRole==='owner';
+  const isEd=isOwner||_cloudSt.sharedRole==='editor';
+  const isSh=_cloudSt.syncMode==='shared';
+  const isOpenPol=_cloudSt.sharePolicy!=='restricted';
+  const lastWho=_cloudSt.lastEditedByName||'Not synced yet';
+  const lastWhen=_cloudSt.sharedUpdatedAt?saveTimeStr(_cloudSt.sharedUpdatedAt):'—';
+  const list=_cloudSt.members||[];
+  return `<div class="box" style="margin-top:6px;border-color:var(--ac)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div><b>Master Copy &amp; Share Settings</b> <span class="s" style="margin-left:6px">• Last saved by <b>${escH(lastWho)}</b> (${lastWhen})</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        ${isEd?`<button type="button" style="padding:4px 9px;font-size:12px" onclick="pushToSharedMasterUI()" title="Replace the Shared Master Copy with the numbers currently on your screen">📤 Push Current Copy → Master</button>`:''}
+        <button type="button" style="padding:4px 9px;font-size:12px" onclick="window.__dwCloud&&window.__dwCloud.pullCloud()" title="Fetch latest version from cloud">↻ Sync Now</button>
+        <button type="button" style="padding:4px 9px;font-size:12px" onclick="_teamOpen=false;updateCloudUI()">Close</button>
+      </div>
+    </div>
+    <p class="s" style="margin:0 0 8px">${isSh?`<b>Share Mode Active:</b> Everyone in Share mode works on the same Master Copy — whoever saves last becomes the latest version automatically.`:`<b>Private Mode Active:</b> Your edits stay on your own device &amp; personal cloud. Click <b>👥 Share</b> above to work on the live Master Copy.`}</p>
+    ${isSh&&_cloudSt.sharedRole==='viewer'?`<div class="al" style="margin:6px 0">You are currently set to <b>View-Only</b> on this Master Copy. Switch to <b>🔒 Private</b> to save your own edits.</div>`:''}
+    ${isOwner?`<div style="border-top:1px solid var(--ln);padding-top:10px;margin-top:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.4px">Who Can Amend Share (Master Copy)</span>
+        <span class="seg" style="border:1px solid var(--ln);border-radius:8px;padding:2px;background:var(--sf)">
+          <button type="button" class="${isOpenPol?'on':''}" style="padding:4px 8px;font-size:12px;border:0" onclick="setSharePolicyUI('open')">🌐 Anyone Signed In Can Edit</button>
+          <button type="button" class="${!isOpenPol?'on':''}" style="padding:4px 8px;font-size:12px;border:0" onclick="setSharePolicyUI('restricted')">🔒 Invited Emails Only</button>
+        </span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+        <input id="teamEmailInput" type="email" placeholder="Optional: teammate@gmail.com" style="max-width:260px;padding:5px 8px;font-size:13px" onkeydown="if(event.key==='Enter'){event.preventDefault();addTeamMemberUI()}">
+        <select id="teamRoleSel" style="padding:5px 8px;font-size:13px"><option value="editor">Editor (Can edit)</option><option value="viewer">Viewer (Read-only)</option></select>
+        <button type="button" class="on" style="padding:5px 10px;font-size:12.5px" onclick="addTeamMemberUI()">+ Add / Update</button>
+        ${_cloudSt.membersBusy?`<span class="s">Loading...</span>`:''}
+      </div>
+      ${_teamFeedback?`<p class="s" style="color:var(--ac);font-weight:600;margin:0 0 8px">${escH(_teamFeedback)}</p>`:''}
+      ${list.length?`<div class="sc"><table><tr><th>Email</th><th>Role</th><th style="text-align:right">Actions</th></tr>${list.map(m=>{const enc=encodeURIComponent(m.email),nextR=m.role==='editor'?'viewer':'editor';return `<tr><td>${escH(m.email)}</td><td><b>${m.role==='editor'?'Editor':'Viewer'}</b></td><td style="text-align:right"><button type="button" style="padding:3px 8px;font-size:12px;margin-right:4px" onclick="toggleTeamRoleUI('${enc}','${nextR}')">Make ${nextR==='editor'?'Editor':'Viewer'}</button><button type="button" style="padding:3px 8px;font-size:12px;color:var(--rd);border-color:var(--rd)" onclick="removeTeamMemberUI('${enc}')">Remove</button></td></tr>`}).join('')}</table></div>`:`<p class="s" style="margin:0;font-size:12px">${isOpenPol?'Everyone signed in with this link can currently view &amp; amend the Master Copy (latest save wins).':'No emails added yet — add at least one Editor or Viewer email above when using Invited Emails Only.'}</p>`}
+    </div>`:''}
+  </div>`;
+};
+const updateCloudUI=()=>{
+  const sb=document.getElementById('saveBadge');
+  if(sb){sb.textContent=cloudBadgeText();sb.style.color=_cloudSt.syncState==='error'?'var(--rd)':'var(--ac)'}
+  const cc=document.getElementById('cloudCtrl');
+  if(cc)cc.innerHTML=cloudCtrlHtml();
+  const tp=document.getElementById('teamPanel');
+  if(tp){
+    const ae=document.activeElement;
+    const inTeam=ae&&tp.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT');
+    if(!inTeam)tp.innerHTML=teamPanelHtml();
+  }
+};
+const writeLocalOnly=(raw,skipPrivate)=>{try{localStorage.setItem('dw10',raw);localStorage.setItem('dw10_bak',raw);if(!skipPrivate&&(!_cloudSt||_cloudSt.syncMode!=='shared'))localStorage.setItem('dw10_private',raw)}catch(e){}writeWinState(raw);idbOp('readwrite',raw)};
+const save=()=>{S.g.fix=S.g.ox.reduce((a,o)=>a+o.amt,0);S._savedAt=Date.now();if(!_fromCloud&&(!_cloudSt||!_cloudSt.user))S._dirtyBeforeAuth=true;const raw=JSON.stringify(S);writeLocalOnly(raw);updateCloudUI();if(!_fromCloud&&typeof window!=='undefined'&&window.__dwCloud&&_cloudSt.user&&!isSharedViewer()){window.__dwCloud.queueSave(S)}};
+if(!_hadLocal){idbOp('readonly',null,raw=>{try{if(!raw)return;const obj=typeof raw==='string'?JSON.parse(raw):raw;if(obj&&obj.g&&(!S._savedAt||(obj._savedAt&&obj._savedAt>S._savedAt))){S=hydrateState(obj);writeLocalOnly(JSON.stringify(S));render()}}catch(e){}})}
+const manualSave=()=>{const ae=document.activeElement;if(ae&&typeof ae.onchange==='function'){_silentSave=true;try{ae.onchange.call(ae)}catch(e){}finally{_silentSave=false}}save();const xm=document.getElementById('xm');if(isSharedViewer()){if(xm){xm.textContent='Share is View-Only for your account — switch to Private to save your own edits.';setTimeout(()=>{if(xm&&xm.textContent.startsWith('Share is View-Only'))xm.textContent=''},5000)}return}if(typeof window!=='undefined'&&window.__dwCloud&&_cloudSt.user){if(xm)xm.textContent='Saving...';window.__dwCloud.flushSave(S).then(ok=>{if(xm){xm.textContent=ok?(_cloudSt.syncMode==='shared'?'Saved to Share Master (':'Saved to Private Cloud (')+saveTimeStr(Date.now())+').':'Saved on this device; cloud sync pending.';setTimeout(()=>{if(xm&&xm.textContent.startsWith('Saved'))xm.textContent=''},4500)}})}else if(xm){xm.textContent='Saved privately on this device ('+saveTimeStr(S._savedAt)+').';setTimeout(()=>{if(xm&&xm.textContent.startsWith('Saved privately'))xm.textContent=''},4500)}};
 const exportStateJson=()=>{manualSave();const dStr=new Date().toISOString().slice(0,10);dl(`durian-works-backup-${dStr}.json`,new Blob([JSON.stringify(S,null,2)],{type:'application/json'}))};
-const importStateJson=inp=>{const f=inp&&inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const obj=JSON.parse(r.result);if(!obj||!obj.g||!obj.cos)throw new Error('Invalid backup file');obj._opexMigV1=1;S=hydrateState(obj);save();render();const xm=document.getElementById('xm');if(xm)xm.textContent='Restored backup: '+f.name}catch(err){const xm=document.getElementById('xm');if(xm)xm.textContent='Could not restore file: '+(err&&err.message||err)}finally{inp.value=''}};r.readAsText(f)};
+const importStateJson=inp=>{const f=inp&&inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const obj=JSON.parse(r.result);if(!obj||!obj.g||!obj.cos)throw new Error('Invalid backup file');obj._opexMigV1=1;S=hydrateState(obj);S._dirtyBeforeAuth=true;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent='Restored backup: '+f.name}catch(err){const xm=document.getElementById('xm');if(xm)xm.textContent='Could not restore file: '+(err&&err.message||err)}finally{inp.value=''}};r.readAsText(f)};
 const TX={
 zh:{
 'Malaysia-China Nansha Cooperation':'马中南沙榴莲产业合作',
@@ -1426,7 +1546,7 @@ let foc=null;if(ae&&appEl&&appEl.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName
 const y=scrollY,vv=[overview,()=>plp()+stat(plRows(),1,'','rev'),()=>cfp()+stat(cfRows(),1,cfStatExtra(),(S.cfMode||'direct')==='direct'?'totAvail':'rev'),()=>stat(getBS(),0,'','ta')+bchk(),()=>inputs()+pricing(),mix,risk,act,china,groupEquity,basisAssumptionsView][S.tab]();
 const xlIcon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M12 11v8" stroke="var(--ac)"/></svg>`;
 const ppIcon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M8 12V9M12 12V8M16 12v-2" stroke="var(--rd)"/></svg>`;
-appEl.innerHTML=`<div class="top ba-no-print no-print"><div class="top-head"><div><h1>${tr('Malaysia-China Nansha Cooperation')}</h1><p class="s">${S.hz}-year plan from ${S.g.start.slice(0,4)} • ${coName(S.co)} (${CS()})</p></div><div class="exp-bar" style="flex-wrap:wrap;align-items:center"><button class="on" style="padding:6px 10px;font-size:13px" onclick="manualSave()" title="Save all edits immediately to browser storage">💾 Save</button><button style="padding:6px 10px;font-size:13px" onclick="exportStateJson()" title="Download full project backup file (.json) to keep or move across URLs/devices">⬇ Backup</button><button style="padding:6px 10px;font-size:13px" onclick="document.getElementById('impJson').click()" title="Restore a saved .json backup file">⬆ Load</button><input id="impJson" type="file" accept=".json,application/json" style="display:none" onchange="importStateJson(this)"><button class="icon-btn" onclick="xl()" title="${tr('Export to Excel (.xlsx)')}" aria-label="${tr('Export to Excel (.xlsx)')}">${xlIcon}</button><button class="icon-btn" onclick="pp()" title="${tr('Export to PowerPoint / Canva (.pptx)')}" aria-label="${tr('Export to PowerPoint / Canva (.pptx)')}">${ppIcon}</button></div></div><div class="seg" role="group" aria-label="Window"><button class="${S.hz==5?'on':''}" onclick="S.hz=5;save();render()">${tr('5-year plan and forecast')}</button><button class="${S.hz==10?'on':''}" onclick="S.hz=10;save();render()">${tr('10-year forecast')}</button><select aria-label="Currency" onchange="S.ccy=this.value;save();render()">${Object.keys(S.rates).map(k=>`<option value="${k}" ${k==S.ccy?'selected':''}>${k=='MYR'?'RM (MYR)':k=='CNY'?'RMB (CNY)':k}</option>`).join('')}</select><select aria-label="Language" onchange="S.lang=this.value;save();render()"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="zh" ${S.lang==='zh'?'selected':''}>简体中文</option><option value="ms" ${S.lang==='ms'?'selected':''}>Bahasa Malaysia</option></select><span id="saveBadge" class="s" style="color:var(--ac);font-weight:600;margin-left:4px">${S._savedAt?'✓ Auto-saved '+saveTimeStr(S._savedAt):'✓ Auto-save ON'}</span><span id="xm" class="s"></span></div><div style="padding-top:2px"><div style="font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Principal Activity / Company')}</div><div class="seg"><button class="${S.co==='all'?'on':''}" onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button>${S.cos.map(c=>`<button class="${S.co===c.id?'on':''}" onclick="S.co='${c.id}';save();render()" title="${c.act}">${c.n}</button>`).join('')}<button class="${S.tab==9?'on':''}" style="margin-left:auto" onclick="S.tab=9;save();render()">⚙ ${tr('Manage Entities & Equity')}</button></div></div></div><div class="top-nav-area ba-no-print no-print" style="margin:14px 0 6px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Financial Projection')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[0,1,2,3,9].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}</div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Assumptions / Input')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[4,10,5,6].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='opt'?'on':''}" style="margin-left:auto" onclick="S.scn='opt';save();render()">${tr('Applied mix')}</button></div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Actual vs Plan')}</div><div class="tabs" style="margin:0;border-bottom:1px solid var(--ln);padding-bottom:10px">${[7,8].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='cur'?'on':''}" style="margin-left:auto" onclick="S.scn='cur';save();render()">${tr('Current plan')}</button></div></div>${vv}`;scrollTo(0,y);
+appEl.innerHTML=`<div class="top ba-no-print no-print"><div class="top-head"><div><h1>${tr('Malaysia-China Nansha Cooperation')}</h1><p class="s">Nansha-Malaysia App • ${S.hz}-year plan from ${S.g.start.slice(0,4)} • ${coName(S.co)} (${CS()})</p></div><div class="exp-bar" style="flex-wrap:wrap;align-items:center"><span id="cloudCtrl" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">${cloudCtrlHtml()}</span><button class="on" style="padding:6px 10px;font-size:13px" onclick="manualSave()" title="Save all edits immediately">💾 Save</button><button style="padding:6px 10px;font-size:13px" onclick="exportStateJson()" title="Download full project backup file (.json)">⬇ Backup</button><button style="padding:6px 10px;font-size:13px" onclick="document.getElementById('impJson').click()" title="Restore a saved .json backup file">⬆ Load</button><input id="impJson" type="file" accept=".json,application/json" style="display:none" onchange="importStateJson(this)"><button class="icon-btn" onclick="xl()" title="${tr('Export to Excel (.xlsx)')}" aria-label="${tr('Export to Excel (.xlsx)')}">${xlIcon}</button><button class="icon-btn" onclick="pp()" title="${tr('Export to PowerPoint / Canva (.pptx)')}" aria-label="${tr('Export to PowerPoint / Canva (.pptx)')}">${ppIcon}</button></div></div><div id="teamPanel">${teamPanelHtml()}</div><div class="seg" role="group" aria-label="Window"><button class="${S.hz==5?'on':''}" onclick="S.hz=5;save();render()">${tr('5-year plan and forecast')}</button><button class="${S.hz==10?'on':''}" onclick="S.hz=10;save();render()">${tr('10-year forecast')}</button><select aria-label="Currency" onchange="S.ccy=this.value;save();render()">${Object.keys(S.rates).map(k=>`<option value="${k}" ${k==S.ccy?'selected':''}>${k=='MYR'?'RM (MYR)':k=='CNY'?'RMB (CNY)':k}</option>`).join('')}</select><select aria-label="Language" onchange="S.lang=this.value;save();render()"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="zh" ${S.lang==='zh'?'selected':''}>简体中文</option><option value="ms" ${S.lang==='ms'?'selected':''}>Bahasa Malaysia</option></select><span id="saveBadge" class="s" style="color:${_cloudSt.syncState==='error'?'var(--rd)':'var(--ac)'};font-weight:600;margin-left:4px">${cloudBadgeText()}</span><span id="xm" class="s"></span></div><div style="padding-top:2px"><div style="font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Principal Activity / Company')}</div><div class="seg"><button class="${S.co==='all'?'on':''}" onclick="S.co='all';save();render()">${tr('Group Consolidated')}</button>${S.cos.map(c=>`<button class="${S.co===c.id?'on':''}" onclick="S.co='${c.id}';save();render()" title="${c.act}">${c.n}</button>`).join('')}<button class="${S.tab==9?'on':''}" style="margin-left:auto" onclick="S.tab=9;save();render()">⚙ ${tr('Manage Entities & Equity')}</button></div></div></div><div class="top-nav-area ba-no-print no-print" style="margin:14px 0 6px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Financial Projection')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[0,1,2,3,9].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}</div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Assumptions / Input')}</div><div class="tabs" style="margin:0 0 10px;border:0;padding:0">${[4,10,5,6].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='opt'?'on':''}" style="margin-left:auto" onclick="S.scn='opt';save();render()">${tr('Applied mix')}</button></div><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">${tr('Actual vs Plan')}</div><div class="tabs" style="margin:0;border-bottom:1px solid var(--ln);padding-bottom:10px">${[7,8].map(i=>`<button class="${S.tab==i?'on':''}" onclick="S.tab=${i};save();render()">${tr(T[i])}</button>`).join('')}<button class="${S.scn=='cur'?'on':''}" style="margin-left:auto" onclick="S.scn='cur';save();render()">${tr('Current plan')}</button></div></div>${vv}`;scrollTo(0,y);
 if(foc){const nxt=foc.id?document.getElementById(foc.id):(foc.oc?Array.from(appEl.querySelectorAll(foc.tag)).find(x=>x.getAttribute('onchange')===foc.oc):null);if(nxt&&!nxt.disabled){try{nxt.focus({preventScroll:true});if(foc.ss!=null&&typeof nxt.setSelectionRange==='function')nxt.setSelectionRange(foc.ss,foc.se)}catch(e){}}}
 }
 function cnc(){const P=S.p,g=S.g,c=S.cn,u=S.scn=='opt'&&S.mu&&S.mu.length==P.length?S.mu:P.map(p=>p.units),sm=sim(),w=P.map((p,i)=>u[i]*(p.kg||0)*p.exp/100),W=w.reduce((a,b)=>a+b,0);if(!W)return null;
@@ -1780,5 +1900,34 @@ render();
       save();
     });
   }
+  if(typeof window!=='undefined'){
+    window.__dwBridge={
+      getState:()=>S,
+      applyCloudState:(modelState,savedAtMs,targetMode)=>{
+        _fromCloud=true;
+        try{
+          S=hydrateState(modelState);
+          delete S._dirtyBeforeAuth;
+          S._savedAt=savedAtMs||Date.now();
+          writeLocalOnly(JSON.stringify(S),targetMode==='shared');
+          render();
+        }finally{_fromCloud=false}
+      },
+      restorePrivateLocal:()=>{
+        try{
+          const priv=JSON.parse(localStorage.getItem('dw10_private')||'null');
+          if(priv&&priv.g){
+            _fromCloud=true;
+            try{
+              S=hydrateState(priv);
+              writeLocalOnly(JSON.stringify(S),true);
+              render();
+            }finally{_fromCloud=false}
+          }
+        }catch(e){}
+      },
+      onCloudStatus:st=>{_cloudSt=st;if(st.syncState==='synced'&&S._dirtyBeforeAuth){delete S._dirtyBeforeAuth;writeLocalOnly(JSON.stringify(S),st.syncMode==='shared')}updateCloudUI();const cc=document.getElementById('cloudCtrl');if(!cc&&st.authReady)render()}
+    };
+  }
 })();
-</script></body></html>
+</script><script type="module" src="/src/cloudSync.ts"></script></body></html>
